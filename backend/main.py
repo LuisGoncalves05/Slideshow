@@ -1,11 +1,19 @@
 import asyncio
+import json
 from websockets.asyncio.server import ServerConnection, serve
-
 
 async def handler(websocket: ServerConnection) -> None:
     async for message in websocket:
-        print(f"Received: {message}")
-        await websocket.send(f"Echo: {message}")
+        data = json.loads(message)
+        if data['type'] == 'instance-request':
+            await websocket.send(json.dumps({
+                'type': 'instance-list',
+                'instances': ['a', 'b', 'c']
+            }))
+        else:
+            await websocket.send(json.dumps({
+                'type': 'error'
+            }))
 
 
 async def main() -> None:
