@@ -1,4 +1,4 @@
-const ws = new WebSocket("ws://localhost:8765");
+let ws = new WebSocket("ws://localhost:8765");
 
 
 function sleep(ms) {
@@ -7,7 +7,10 @@ function sleep(ms) {
 
 async function waitForWebSocket() {
     while (ws.readyState !== WebSocket.OPEN) {
-        await sleep(100); // check every 100ms
+        if (ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+            ws = new WebSocket("ws://localhost:8765");
+        }
+        await sleep(100);
     }
 }
 
