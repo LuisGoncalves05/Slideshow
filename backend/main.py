@@ -10,6 +10,26 @@ async def handler(websocket: ServerConnection) -> None:
                 'type': 'instance-list',
                 'instances': ['a', 'b', 'c']
             }))
+        elif data['type'] == 'run-request':
+            await websocket.send(json.dumps({
+                'type': 'run-results',
+                'instance': 'a',
+                'instaceDetails': [
+                    {
+                        'orientation': 'horizontal',
+                        'tags': [
+                            'sun',
+                            'blue'
+                        ]
+                    },
+                ],
+                'results': {
+                    'time': 4.5,
+                    'score': 105,
+                    'scoreProgression': [10, 50, 60, 90, 105],
+                    'solution': [0]
+                }
+            }))
         else:
             await websocket.send(json.dumps({
                 'type': 'error'
