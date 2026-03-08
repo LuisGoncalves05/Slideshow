@@ -20,15 +20,13 @@ async function run() {
         type: 'run-request',
         instance: 'a',
         algorithm: {
-            name: 'simmulated-annealing',
-            temperature: 0.05,
-            coolingRate: 0.5
+            name: 'brute-force'
         }
     });
 
     state = {
         name: 'run-result',
-        instance: response.instance,
+        instance: 'a',
         instaceDetails: response.instanceDetails,
         results: response.results
     }

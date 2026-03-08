@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
-from problem import SlideshowProblem, Instance, Solution
+from core.problem import SlideshowProblem, Instance, Solution
 
 class Solver(ABC):
     """

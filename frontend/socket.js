@@ -20,7 +20,7 @@ async function backend(data) {
         // Single-use message handler
         ws.onmessage = (e) => {
             const data = JSON.parse(e.data);
-            if (data.type === 'error') console.error('An error occured');
+            if (data.type === 'error') console.error(data.message);
             else resolve(data);
             ws.onmessage = null;
         };
