@@ -1,6 +1,6 @@
 from __future__ import annotations
 from time import time
-from problem import Problem, Instance, Solution
+from problem import SlideshowProblem, Instance, Solution
 from solvers import Solver
 
 class Analyzer:
@@ -18,23 +18,24 @@ class Analyzer:
         solver = solver_type(instance)
         start = time()
 
-        solution = solver.tick()
-        score = Problem.score(instance, solution)
 
-        evolution = [(score, solution)]
-        while not solver.solved():
-            current_solution = solver.tick()
-            current_score = Problem.score(instance, solution)
+        best_solution = next(solver.solve())
+        best_score = SlideshowProblem.score(instance, best_solution)
+
+        evolution: list[tuple[float, Solution]] = [(best_score, best_solution)]
+
+        for solution in solver.solve():
+            score = SlideshowProblem.score(instance, solution)
             evolution.append((score, solution))
 
-            if current_score > score:
-                score = current_score
-                solution = current_solution
+            if score > best_score:
+                best_score = score
+                best_solution = solution
 
         end = time()
         delta = end - start
 
-        return Statistics(delta, score, solution, evolution)
+        return Statistics(delta, best_score, best_solution, evolution)
 
 class Statistics:
     """

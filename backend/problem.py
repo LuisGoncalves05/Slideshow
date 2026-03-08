@@ -4,7 +4,7 @@ from enum import Enum
 
 class SlideshowProblem:
     """
-    Represents an photo slideshow optimization problem.
+    Represents a photo slideshow optimization problem.
     """
 
     @staticmethod
@@ -53,7 +53,7 @@ class SlideshowProblem:
         """
         with open(path, "r") as f:
             n = int(f.readline().strip())
-            photos = list()
+            photos: list[Photo] = list()
             for i in range(n):
                 line = f.readline().strip().split()
                 orientation = Orientation(line[0])
@@ -94,6 +94,8 @@ class Instance:
     """
     def __init__(self, photos: list[Photo]):
         self.photos = photos
+        self.horizontal = [photo for photo in photos if photo.orientation == Orientation.HORIZONTAL]
+        self.vertical = [photo for photo in photos if photo.orientation == Orientation.VERTICAL]
 
     def __str__(self):
         str = "Instance(\n\tPhotos={\n"
@@ -129,8 +131,3 @@ class Solution:
     def __str__(self):
         str = f"Solution(\n\tSlideshow={self.slideshow}\n)\n"
         return str
-
-problem = SlideshowProblem()
-instance = problem.load(Path("example.txt"))
-solution = Solution([0, 3, 1, 2])
-problem.save(Path("example_out.txt"), instance, solution)

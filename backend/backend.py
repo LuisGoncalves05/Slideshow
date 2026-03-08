@@ -2,7 +2,7 @@ import asyncio
 import json
 from websockets.asyncio.server import ServerConnection, serve
 
-async def handler(websocket: ServerConnection) -> None:
+async def handler(websocket: ServerConnection):
     async for message in websocket:
         data = json.loads(message)
         if data['type'] == 'instance-request':
@@ -36,7 +36,7 @@ async def handler(websocket: ServerConnection) -> None:
             }))
 
 
-async def main() -> None:
+async def main():
     async with serve(handler, "localhost", 8765) as server:
         print("Server running on ws://localhost:8765")
         await server.serve_forever()
