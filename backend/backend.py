@@ -7,15 +7,22 @@ from core.problem import SlideshowProblem
 from core.solvers import BruteForce, HillClimbing, SimulatedAnnealing, Genetic
 from core.statistics import Analyzer
 
+ALGORITHMS = ["brute-force", "hill-climbing", "simulated-annealing", "genetic"]
 
 async def handler(websocket: ServerConnection):
     async for message in websocket:
         data = json.loads(message)
 
         try:
-            if data["type"] == "instance-request":
+            if data["type"] == "option-request":
                 await websocket.send(
-                    json.dumps({"type": "instance-list", "instances": instances()})
+                    json.dumps(
+                        {
+                            "type": "option-list",
+                            "instances": instances(),
+                            "algorithms": ALGORITHMS
+                        }
+                    )
                 )
 
             elif data["type"] == "run-request":
@@ -45,8 +52,7 @@ async def main():
 def instances():
     return sorted([path.stem for path in Path("instances").glob("*.txt")])
 
-
-def run(arguments: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def run(arguments: dict[str, Any]) -> tuple[list[dict[str, int | str | list[str]]], dict[str, Any]]:
     instance_name: str = arguments["instance"]
     algorithm: str = arguments["algorithm"]["name"]
 
@@ -71,7 +77,7 @@ def run(arguments: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     path = Path(f"instances/{instance_name}.txt")
     instance = SlideshowProblem.load(path)
     statistics = Analyzer.analyze(instance, solver)
-    results = {
+    results: dict[str, str | float | list[int] | list[tuple[float, list[int]]]] = {
         "algorithm": algorithm,
         "time": statistics.time,
         "score": statistics.score,

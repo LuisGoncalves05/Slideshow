@@ -2,26 +2,25 @@ let state = {
     name: 'start'
 };
 
-async function getInstances() {
+async function getOptions() {
     const response = await backend({
-        type: 'instance-request'
+        type: 'option-request'
     });
 
     state = {
-        name: 'instances',
-        instances: response.instances
+        name: 'options',
+        instances: response.instances,
+        algorithms: response.algorithms
     }
 
     draw();
 }
 
-async function run(instance) {
+async function run(instance, algorithm) {
     const response = await backend({
         type: 'run-request',
-        instance: instance,
-        algorithm: {
-            name: 'brute-force'
-        }
+        instance,
+        algorithm
     });
 
     state = {
@@ -35,39 +34,50 @@ async function run(instance) {
 }
 
 const startSection = document.querySelector('#start');
-const instancesSection = document.querySelector('#instances');
+const optionsSection = document.querySelector('#options');
 const runResultSection = document.querySelector('#result');
-const runForm = document.querySelector('#instances form');
-const instanceSelect = document.querySelector('#instances form select');
+const runForm = document.querySelector('#options form');
+const instanceSelect = document.querySelector('#instance-select');
+const algorithmSelect = document.querySelector('#algorithm-select');
 const runScore = document.querySelector('#run-score');
 const runTime = document.querySelector('#run-time');
 
 async function draw() {
     startSection.style.display = 'none';
-    instancesSection.style.display = 'none';
+    optionsSection.style.display = 'none';
     runResultSection.style.display = 'none';
 
     if (state.name == 'start') startSection.style.display = 'block';
-    else if (state.name == 'instances') {
-        instancesSection.style.display = 'block';
+    else if (state.name == 'options') {
+        optionsSection.style.display = 'block';
         for (const instance of state.instances) {
             const option = document.createElement('option');
             option.value = instance;
             option.innerText = instance;
             instanceSelect.appendChild(option);
         }
-    }
-    else if (state.name == 'run-result') {
+        for (const algorithm of state.algorithms) {
+            const option = document.createElement('option');
+            option.value = algorithm;
+            option.innerText = algorithm;
+            algorithmSelect.appendChild(option);
+        }
+    } else if (state.name == 'run-result') {
         runResultSection.style.display = 'block';
         runScore.innerText = state.results.score;
         runTime.innerText = state.results.time;
     }
 }
 
-waitForWebSocket().then(() => getInstances());
+waitForWebSocket().then(() => getOptions());
 runForm.addEventListener('submit', (e) => {
     e.preventDefault();
 
     instance = instanceSelect.value;
-    run(instance);
+    algorithm = {
+        name: algorithmSelect.value,
+        parameters: {}
+    }
+        
+    run(instance, algorithm);
 });

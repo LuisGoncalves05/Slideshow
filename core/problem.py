@@ -1,5 +1,4 @@
 from __future__ import annotations
-import json
 from pathlib import Path
 from enum import Enum
 
@@ -121,7 +120,7 @@ class Instance:
 
         return str
 
-    def to_dict(self):
+    def to_dict(self) -> list[dict[str, int | str | list[str]]]:
         return [
             {"id": photo.id, "orientation": photo.orientation.value, "tags": list(photo.tags)}
             for photo in self.photos

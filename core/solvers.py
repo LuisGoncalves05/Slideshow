@@ -90,10 +90,10 @@ class HillClimbing(Solver):
     """
 
     def solve(self):
-        pass
+        yield(Solution([]))
 
     def best(self):
-        pass
+        return Solution([])
 
 
 class SimulatedAnnealing(Solver):
@@ -102,10 +102,10 @@ class SimulatedAnnealing(Solver):
     """
 
     def solve(self):
-        pass
+        yield (Solution([]))
 
     def best(self):
-        pass
+        return Solution([])
 
 
 class Genetic(Solver):
@@ -114,7 +114,7 @@ class Genetic(Solver):
     """
 
     def solve(self):
-        pass
+        yield (Solution([]))
 
     def best(self):
-        pass
+        return Solution([])
