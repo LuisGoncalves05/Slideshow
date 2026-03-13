@@ -4,42 +4,36 @@ from pathlib import Path
 import asyncio
 from websockets.asyncio.server import ServerConnection, serve
 from core.problem import SlideshowProblem
-from core.solvers import BruteForce
+from core.solvers import BruteForce, HillClimbing, SimulatedAnnealing, Genetic
 from core.statistics import Analyzer
+
 
 async def handler(websocket: ServerConnection):
     async for message in websocket:
         data = json.loads(message)
 
         try:
-            if data['type'] == 'instance-request':
-                await websocket.send(json.dumps({
-                    'type': 'instance-list',
-                    'instances': instances()
-                }))
+            if data["type"] == "instance-request":
+                await websocket.send(
+                    json.dumps({"type": "instance-list", "instances": instances()})
+                )
 
-            elif data['type'] == 'run-request':
-                await websocket.send(json.dumps({
-                    'type': 'run-results',
-                    'instaceDetails': [
+            elif data["type"] == "run-request":
+                details, results = run(data)
+                await websocket.send(
+                    json.dumps(
                         {
-                            'orientation': 'horizontal',
-                            'tags': [
-                                'sun',
-                                'blue'
-                            ]
-                        },
-                    ],
-                    'results': run(data)
-                }))
+                            "type": "run-results",
+                            "instaceDetails": details,
+                            "results": results,
+                        }
+                    )
+                )
             else:
                 raise ValueError(f"Unknown message type: {data['type']}")
 
         except Exception as e:
-            await websocket.send(json.dumps({
-                'type': 'error',
-                'message': str(e)
-            }))
+            await websocket.send(json.dumps({"type": "error", "message": str(e)}))
 
 
 async def main():
@@ -47,28 +41,48 @@ async def main():
         print("Server running on ws://localhost:8765")
         await server.serve_forever()
 
+
 def instances():
     return sorted([path.stem for path in Path("instances").glob("*.txt")])
 
-def run(arguments: Any):
-    instance_name: str = arguments['instance']
-    algorithm: str = arguments['algorithm']['name']
+
+def run(arguments: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    instance_name: str = arguments["instance"]
+    algorithm: str = arguments["algorithm"]["name"]
 
     if instance_name not in instances():
         raise ValueError(f"Instance '{instance_name}' not found")
-    if algorithm != 'brute-force':
-        raise ValueError(f"Algorithm '{algorithm}' not found")
+
+    solver = None
+    match algorithm:
+        case "brute-force":
+            solver = BruteForce
+        case "hill-climbing":
+            solver = HillClimbing
+        case "simulated-annealing":
+            solver = SimulatedAnnealing
+        case "genetic":
+            solver = Genetic
+        case _:
+            raise ValueError(f"Algorithm '{algorithm}' not found")
+
+    print(f"Running instance {instance_name} with algorithm {algorithm}.")
 
     path = Path(f"instances/{instance_name}.txt")
     instance = SlideshowProblem.load(path)
-    statistics = Analyzer.analyze(instance, BruteForce)
-
-    return {
-        'time': statistics.time,
-        'score': statistics.score,
-        'evolution': statistics.evolution,
-        'solution': statistics.solution.slideshow
+    statistics = Analyzer.analyze(instance, solver)
+    results = {
+        "algorithm": algorithm,
+        "time": statistics.time,
+        "score": statistics.score,
+        "evolution": [
+            (score, solution.slideshow) for score, solution in statistics.evolution
+        ],
+        "solution": statistics.solution.slideshow,
     }
+
+    return instance.to_dict(), results
+
 
 if __name__ == "__main__":
     asyncio.run(main())

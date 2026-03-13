@@ -25,7 +25,6 @@ class Solver(ABC):
         pass
 
 
-
 class BruteForce(Solver):
     """
     Brute-force approach to the slideshow problem
@@ -83,3 +82,39 @@ class BruteForce(Solver):
                 used.remove(photo_b.id)
 
         return result
+
+
+class HillClimbing(Solver):
+    """
+    Hill-climbing approach to the slideshow problem
+    """
+
+    def solve(self):
+        pass
+
+    def best(self):
+        pass
+
+
+class SimulatedAnnealing(Solver):
+    """
+    Simulated annealing approach to the slideshow problem
+    """
+
+    def solve(self):
+        pass
+
+    def best(self):
+        pass
+
+
+class Genetic(Solver):
+    """
+    Genetic algorithm approach to the slideshow problem
+    """
+
+    def solve(self):
+        pass
+
+    def best(self):
+        pass

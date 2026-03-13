@@ -1,6 +1,8 @@
 from __future__ import annotations
+import json
 from pathlib import Path
 from enum import Enum
+
 
 class SlideshowProblem:
     """
@@ -14,8 +16,10 @@ class SlideshowProblem:
         """
         slideshow = solution.slideshow
         photos = instance.photos
-        if (len(slideshow) != len(instance.photos)):
-            raise ValueError("The solution must contain the same amount of photos as the instance")
+        if len(slideshow) != len(instance.photos):
+            raise ValueError(
+                "The solution must contain the same amount of photos as the instance"
+            )
 
         score = 0
         previous_tags: set[str] = set()
@@ -29,11 +33,13 @@ class SlideshowProblem:
             else:
                 jth = slideshow[i + 1]
                 if photos[jth].orientation != Orientation.VERTICAL:
-                    raise ValueError("Vertical photos must be paired together in the slideshow")
+                    raise ValueError(
+                        "Vertical photos must be paired together in the slideshow"
+                    )
                 tags = photos[ith].tags.union(photos[jth].tags)
                 i += 2
 
-            if (len(previous_tags) == 0): # first iteration
+            if len(previous_tags) == 0:  # first iteration
                 previous_tags = tags
                 continue
 
@@ -65,8 +71,10 @@ class SlideshowProblem:
     def save(path: Path, instance: Instance, solution: Solution) -> None:
         slideshow = solution.slideshow
         photos = instance.photos
-        if (len(slideshow) != len(instance.photos)):
-            raise ValueError("The solution must contain the same amount of photos as the instance")
+        if len(slideshow) != len(instance.photos):
+            raise ValueError(
+                "The solution must contain the same amount of photos as the instance"
+            )
 
         slides = 0
         str = ""
@@ -81,21 +89,29 @@ class SlideshowProblem:
             else:
                 jth = slideshow[i + 1]
                 if photos[jth].orientation != Orientation.VERTICAL:
-                    raise ValueError("Vertical photos must be paired together in the slideshow")
+                    raise ValueError(
+                        "Vertical photos must be paired together in the slideshow"
+                    )
                 str += f"{ith} {jth}\n"
                 i += 2
 
         with open(path, "w") as f:
             f.write(f"{slides}\n{str}")
 
+
 class Instance:
     """
     Represents an instance of the slideshow problem.
     """
+
     def __init__(self, photos: list[Photo]):
         self.photos = photos
-        self.horizontal = [photo for photo in photos if photo.orientation == Orientation.HORIZONTAL]
-        self.vertical = [photo for photo in photos if photo.orientation == Orientation.VERTICAL]
+        self.horizontal = [
+            photo for photo in photos if photo.orientation == Orientation.HORIZONTAL
+        ]
+        self.vertical = [
+            photo for photo in photos if photo.orientation == Orientation.VERTICAL
+        ]
 
     def __str__(self):
         str = "Instance(\n\tPhotos={\n"
@@ -105,26 +121,39 @@ class Instance:
 
         return str
 
+    def to_dict(self):
+        return [
+            {"id": photo.id, "orientation": photo.orientation.value, "tags": list(photo.tags)}
+            for photo in self.photos
+        ]
+
+
 class Photo:
     """
     Represents a photo in the slideshow problem.
     """
+
     def __init__(self, id: int, orientation: Orientation, tags: set[str]):
         self.id = id
         self.orientation = orientation
         self.tags = tags
 
     def __str__(self):
-        return f"Photo(id={self.id}, orientation={self.orientation}, tags={self.tags})\n"
+        return (
+            f"Photo(id={self.id}, orientation={self.orientation}, tags={self.tags})\n"
+        )
+
 
 class Orientation(Enum):
     HORIZONTAL = "H"
     VERTICAL = "V"
 
+
 class Solution:
     """
     Represents a solution to an instance of an optimization problem.
     """
+
     def __init__(self, slideshow: list[int]):
         self.slideshow = slideshow
 
