@@ -25,9 +25,8 @@ async function run(instance, algorithm) {
 
     state = {
         name: 'run-result',
-        instance: 'a',
-        instaceDetails: response.instanceDetails,
-        results: response.results
+        instance: response["instance"],
+        statistics: response["statistics"]
     }
 
     draw();
@@ -39,8 +38,11 @@ const runResultSection = document.querySelector('#result');
 const runForm = document.querySelector('#options form');
 const instanceSelect = document.querySelector('#instance-select');
 const algorithmSelect = document.querySelector('#algorithm-select');
-const runScore = document.querySelector('#run-score');
+const runAlgorithm = document.querySelector('#run-algorithm');
 const runTime = document.querySelector('#run-time');
+const runSolution = document.querySelector('#run-solution');
+const runEvolution = document.querySelector('#run-evolution');
+
 
 async function draw() {
     startSection.style.display = 'none';
@@ -64,8 +66,10 @@ async function draw() {
         }
     } else if (state.name == 'run-result') {
         runResultSection.style.display = 'block';
-        runScore.innerText = state.results.score;
-        runTime.innerText = state.results.time;
+        runAlgorithm.innerText = state.statistics.algorithm;
+        runTime.innerText = state.statistics.time;
+        runSolution.innerText = JSON.stringify(state.statistics.solution, null, 0);
+        runEvolution.innerText = JSON.stringify(state.statistics.evolution, null, 0);
     }
 }
 
@@ -73,10 +77,10 @@ waitForWebSocket().then(() => getOptions());
 runForm.addEventListener('submit', (e) => {
     e.preventDefault();
 
-    instance = instanceSelect.value;
-    algorithm = {
+    const instance = instanceSelect.value;
+    const algorithm = {
         name: algorithmSelect.value,
-        parameters: {}
+        parameters: {} // TODO make parameters usable
     }
         
     run(instance, algorithm);
