@@ -1,6 +1,9 @@
 from __future__ import annotations
 from pathlib import Path
 from enum import Enum
+from dataclasses import asdict, dataclass, field
+from pprint import pformat
+import random
 
 
 class SlideshowProblem:
@@ -8,14 +11,32 @@ class SlideshowProblem:
     Represents a photo slideshow optimization problem.
     """
 
-    @staticmethod
-    def score(instance: Instance, solution: Solution) -> float:
+    def __init__(self, instance: Instance):
+        self.instance = instance
+
+    @classmethod
+    def from_path(cls, path: Path) -> SlideshowProblem:
+        """
+        Loads an instance of the problem from a file
+        """
+
+        with open(path, "r") as f:
+            n = int(f.readline().strip())
+            photos: list[Photo] = list()
+            for i in range(n):
+                line = f.readline().strip().split()
+                orientation = Orientation(line[0])
+                tags = set(line[2:])
+                photos.append(Photo(i, orientation, tags))
+            return cls(Instance(photos))
+
+    def score(self, slideshow: list[int]) -> float:
         """
         Evaluates a given slideshow solution for a given instance, returning a score.
         """
-        slideshow = solution.slideshow
-        photos = instance.photos
-        if len(slideshow) != len(instance.photos):
+
+        photos = self.instance.photos
+        if len(slideshow) != len(self.instance.photos):
             raise ValueError(
                 "The solution must contain the same amount of photos as the instance"
             )
@@ -51,26 +72,53 @@ class SlideshowProblem:
 
         return score
 
-    @staticmethod
-    def load(path: Path) -> Instance:
+    def initial(self) -> Solution:
         """
-        Loads an instance of the problem from a file
+        Creates an initial solution (a valid random permutation of the photos) to the problem.
         """
-        with open(path, "r") as f:
-            n = int(f.readline().strip())
-            photos: list[Photo] = list()
-            for i in range(n):
-                line = f.readline().strip().split()
-                orientation = Orientation(line[0])
-                tags = set(line[2:])
-                photos.append(Photo(i, orientation, tags))
-            return Instance(photos)
 
-    @staticmethod
-    def save(path: Path, instance: Instance, solution: Solution) -> None:
+        vertical = list(self.instance.vertical)
+        random.shuffle(vertical)
+
+        horizontal = list(self.instance.horizontal)
+        random.shuffle(horizontal)
+
+        vl, hl = int(len(vertical) / 2), len(horizontal)
+        vertical_positions = random.sample(range(hl + vl), vl)
+
+        photos = [p.id for p in horizontal]
+        for i, position in enumerate(vertical_positions):
+            photos.insert(position, vertical[i].id)
+            photos.insert(position + 1, vertical[i + 1].id)
+
+        score = self.score(photos)
+        return Solution(score, photos)
+
+    def neighbors(self, solution: Solution):
+        """
+        Returns the neighbors of a solution.
+        """
+        
+        original = solution.slideshow
+        n = len(original)
+
+        if n < 3:
+            raise ValueError(f"No possible neighbors for slideshow with {n} photos.")
+
+        # swap two horizontal photos
+        # swap horizontal and vertical photos
+        # swap two vertical non adjacent photos
+        for i in range(1, n):
+            neighbor = (
+                original[: i - 1] + [original[i], original[i - 1]] + original[i + 1 :]
+            )
+            score = self.score(neighbor)
+            yield Solution(score, neighbor)
+
+    def save(self, path: Path, solution: Solution) -> None:
         slideshow = solution.slideshow
-        photos = instance.photos
-        if len(slideshow) != len(instance.photos):
+        photos = self.instance.photos
+        if len(slideshow) != len(self.instance.photos):
             raise ValueError(
                 "The solution must contain the same amount of photos as the instance"
             )
@@ -98,49 +146,57 @@ class SlideshowProblem:
             f.write(f"{slides}\n{str}")
 
 
+@dataclass
 class Instance:
     """
     Represents an instance of the slideshow problem.
     """
 
-    def __init__(self, photos: list[Photo]):
-        self.photos = photos
+    photos: list[Photo]
+    horizontal: list[Photo] = field(init=False)
+    vertical: list[Photo] = field(init=False)
+
+    def __post_init__(self):
         self.horizontal = [
-            photo for photo in photos if photo.orientation == Orientation.HORIZONTAL
+            photo
+            for photo in self.photos
+            if photo.orientation == Orientation.HORIZONTAL
         ]
+
         self.vertical = [
-            photo for photo in photos if photo.orientation == Orientation.VERTICAL
+            photo for photo in self.photos if photo.orientation == Orientation.VERTICAL
         ]
 
-    def __str__(self):
-        str = "Instance(\n\tPhotos={\n"
-        for photo in self.photos:
-            str += f"\t\t{photo}"
-        str += "\t}\n)\n"
-
-        return str
+        if len(self.vertical) % 2 != 0:
+            raise ValueError(
+                "Instance of the problem must have an even number of vertical photos."
+            )
 
     def to_dict(self) -> list[dict[str, int | str | list[str]]]:
-        return [
-            {"id": photo.id, "orientation": photo.orientation.value, "tags": list(photo.tags)}
-            for photo in self.photos
-        ]
+        return [p.to_dict() for p in self.photos]
+
+    def __str__(self):
+        return pformat(self)
 
 
+@dataclass
 class Photo:
     """
     Represents a photo in the slideshow problem.
     """
 
-    def __init__(self, id: int, orientation: Orientation, tags: set[str]):
-        self.id = id
-        self.orientation = orientation
-        self.tags = tags
+    id: int
+    orientation: Orientation
+    tags: set[str]
 
     def __str__(self):
-        return (
-            f"Photo(id={self.id}, orientation={self.orientation}, tags={self.tags})\n"
-        )
+        return pformat(self)
+
+    def to_dict(self):
+        data = asdict(self)
+        data["orientation"] = self.orientation.value
+        data["tags"] = list(self.tags)
+        return data
 
 
 class Orientation(Enum):
@@ -148,14 +204,14 @@ class Orientation(Enum):
     VERTICAL = "V"
 
 
+@dataclass(order=True)
 class Solution:
     """
     Represents a solution to an instance of an optimization problem.
     """
 
-    def __init__(self, slideshow: list[int]):
-        self.slideshow = slideshow
+    score: float
+    slideshow: list[int] = field(compare=False)
 
-    def __str__(self):
-        str = f"Solution(\n\tSlideshow={self.slideshow}\n)\n"
-        return str
+    def to_dict(self):
+        return asdict(self)

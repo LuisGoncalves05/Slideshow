@@ -1,26 +1,44 @@
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
 from core.problem import SlideshowProblem, Instance, Solution
+
 
 class Solver(ABC):
     """
     Represents a strategy for solving a problem.
     """
 
+    _registry: dict[str, type["Solver"]] = {}
+
     def __init__(self, instance: Instance):
         self.instance = instance
 
-    @abstractmethod
-    def solve(self) -> Iterator[Solution]:
+    def __init_subclass__(cls, **kwargs: object):
+        super().__init_subclass__(**kwargs)
+        cls._registry[cls.__name__] = cls
+
+    @classmethod
+    def algorithms(cls):
+        return list(cls._registry.keys())
+
+    @classmethod
+    def name(cls):
+        """Return a name for this solver."""
+        return cls.__name__
+
+    @classmethod
+    def get_solver(cls, name: str) -> type["Solver"]:
         """
-        Executes the strategy and returns an iterator of solutions.
+        Returns a Solver from a name string (lowercase name of solver, no whitespace).
         """
-        pass
+        try:
+            return cls._registry[name]
+        except KeyError:
+            raise ValueError(f"Solver name '{name}' is invalid.")
 
     @abstractmethod
-    def best(self) -> Solution:
+    def solve(self) -> tuple[Solution, list[Solution]]:
         """
-        Executes the strategy and returns the best solution found.
+        Executes the strategy and returns the best solution and the list of solutions that lead to it.
         """
         pass
 
@@ -31,36 +49,30 @@ class BruteForce(Solver):
     """
 
     def solve(self):
-        for order in self.generate(set()):
-            yield Solution(order)
+        solutions = [
+            Solution(SlideshowProblem(self.instance).score(order), order)
+            for order in self.generate()
+        ]
+        best_solution = max(solutions)
 
-    def best(self):
-        best_solution = None
-        best_score = 0
+        return best_solution, solutions
 
-        for solution in self.solve():
-            score = SlideshowProblem.score(self.instance, solution)
-            if score > best_score:
-                best_score = score
-                best_solution = solution
-
-        assert best_solution is not None
-        return best_solution
-
-    def generate(self, used: set[int]) -> list[list[int]]:
+    def generate(self, used: set[int] = set()) -> list[list[int]]:
         """
         Create all possible slideshows, ensuring that vertical photos are
         paired together.
         """
 
         # If all photos were used, the only possible slideshow is the empty one
-        if len(used) == len(self.instance.photos): return [[]]
+        if len(used) == len(self.instance.photos):
+            return [[]]
 
         result: list[list[int]] = []
 
         # Slideshows that start with a horizontal photo
         for photo in self.instance.horizontal:
-            if photo.id in used: continue
+            if photo.id in used:
+                continue
 
             used.add(photo.id)
             for slideshow in self.generate(used):
@@ -69,10 +81,12 @@ class BruteForce(Solver):
 
         # Slideshows that start with two horizontal photos
         for photo_a in self.instance.vertical:
-            if photo_a.id in used: continue
+            if photo_a.id in used:
+                continue
 
             for photo_b in self.instance.vertical:
-                if photo_b.id in used or photo_b.id == photo_a.id: continue
+                if photo_b.id in used or photo_b.id == photo_a.id:
+                    continue
 
                 used.add(photo_a.id)
                 used.add(photo_b.id)
@@ -86,35 +100,59 @@ class BruteForce(Solver):
 
 class HillClimbing(Solver):
     """
-    Hill-climbing approach to the slideshow problem
+    Hill-climbing approach to the slideshow problem.
     """
 
     def solve(self):
-        yield(Solution([]))
+        problem = SlideshowProblem(self.instance)
+        best_solution = problem.initial()
+        solutions = [best_solution]
 
-    def best(self):
-        return Solution([])
+        while True:
+            best_neighbor = max(problem.neighbors(best_solution))
+            if best_neighbor <= best_solution:
+                break
+
+            best_solution = best_neighbor
+            solutions.append(best_solution)
+
+        return best_solution, solutions
 
 
 class SimulatedAnnealing(Solver):
     """
-    Simulated annealing approach to the slideshow problem
+    Simulated annealing approach to the slideshow problem.
     """
 
     def solve(self):
-        yield (Solution([]))
-
-    def best(self):
-        return Solution([])
+        return Solution(0, []), [Solution(0, [])]
 
 
 class Genetic(Solver):
     """
-    Genetic algorithm approach to the slideshow problem
+    Genetic algorithm approach to the slideshow problem.
     """
 
     def solve(self):
-        yield (Solution([]))
+        return Solution(0, []), [Solution(0, [])]
 
-    def best(self):
-        return Solution([])
+
+if __name__ == "__main__":
+    from core.problem import Photo, Orientation
+
+    instance = Instance(
+        [
+            Photo(1, Orientation("H"), set(["cat", "beach", "sun"])),
+            Photo(2, Orientation("V"), set(["selfie", "smile"])),
+            Photo(3, Orientation("V"), set(["garden", "selfie"])),
+            Photo(4, Orientation("H"), set(["garden", "cat"])),
+        ]
+    )
+
+    solver = HillClimbing(instance)
+    problem = SlideshowProblem(instance)
+
+    initial = problem.initial()
+    print(instance.to_dict())
+
+    print("\n".join([str(i) for i in problem.neighbors(initial)]))
