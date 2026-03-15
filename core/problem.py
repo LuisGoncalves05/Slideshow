@@ -100,85 +100,103 @@ class SlideshowProblem:
         score = self.score(photos)
         return Solution(score, photos)
 
+    def _get_part(self, slideshow: list[int], i: int, front: bool) -> list[int]:
+        """
+        Returns a part of the slideshow that is at index i.
+        i can point at a horizontal photo, returning it.
+        i can point at a vertical photo, to the front or back of a slide.
+        """
+        if i < 0 or i >= len(slideshow):
+            return []
+
+        if slideshow[i] in self.instance.horizontal:
+            return [slideshow[i]]
+
+        if front:
+            return slideshow[i : i + 2]
+        else:
+            return slideshow[i - 1 : i + 1]
+
+    def swap_horizontal_horizontal(self, slideshow: list[int], i: int):
+        """
+        Returns a slideshow with the i-1th photo (which is horizontal) swapped with the ith (which is horizontal).
+        """
+        prev, curr = slideshow[i - 1 : i + 1]
+
+        if prev in self.instance.horizontal and curr in self.instance.horizontal:
+            back = self._get_part(slideshow, i - 2, False)
+            front = self._get_part(slideshow, i + 1, True)
+            old_score = self.score_part(back + [prev, curr] + front)
+            new_score = self.score_part(back + [curr, prev] + front)
+
+            return (
+                slideshow[: i - 1] + [curr, prev] + slideshow[i + 1 :],
+                new_score - old_score,
+            )
+
+        return None, 0.0
+
+    def swap_vertical_horizontal(self, slideshow: list[int], i: int):
+        """
+        Returns a slideshow with the i-1th photo (which is vertical) swapped with the ith (which is horizontal).
+        """
+        prev, curr = slideshow[i - 1 : i + 1]
+
+        if prev in self.instance.vertical and curr in self.instance.horizontal:
+            prev_prev = slideshow[i - 2]
+            back = self._get_part(slideshow, i - 3, False)
+            front = self._get_part(slideshow, i + 1, True)
+            old_score = self.score_part(back + [prev_prev, prev, curr] + front)
+            new_score = self.score_part(back + [curr, prev_prev, prev] + front)
+
+            return (
+                slideshow[: i - 2] + [curr, prev_prev, prev] + slideshow[i + 1 :],
+                new_score - old_score,
+            )
+
+        return None, 0.0
+
+    def swap_horizontal_vertical(self, slideshow: list[int], i: int):
+        """
+        Returns a slideshow with the i-1th photo (which is horizontal) swapped with the ith (which is vertical).
+        """
+        prev, curr = slideshow[i - 1 : i + 1]
+
+        if prev in self.instance.horizontal and curr in self.instance.vertical:
+            next = slideshow[i + 1]
+            back = self._get_part(slideshow, i - 2, False)
+            front = self._get_part(slideshow, i + 2, True)
+            old_score = self.score_part(back + [prev, curr, next] + front)
+            new_score = self.score_part(back + [curr, next, prev] + front)
+
+            return (
+                slideshow[: i - 1] + [curr, next, prev] + slideshow[i + 2 :],
+                new_score - old_score,
+            )
+
+        return None, 0.0
+
     def neighbors(self, solution: Solution):
         """
         Returns the neighbors of a solution.
         """
-        
-        n = len(solution.slideshow)
-        if n < 3:
+
+        score = solution.score
+        slideshow = solution.slideshow
+        if (n := len(slideshow)) < 3:
             raise ValueError(f"No possible neighbors for slideshow with {n} photos.")
 
-        def get_part(slideshow: list[int], i: int, front: bool) -> list[int]:
-            if i < 0 or i >= n:
-                return []
-
-            if slideshow[i] in self.instance.horizontal:
-                return [slideshow[i]]
-
-            if front:
-                return slideshow[i : i + 2]
-            else:
-                return slideshow[i - 1 : i + 1]
-
-        def swap_horizontal_horizontal(slideshow: list[int], i: int):
-            prev = slideshow[i - 1]
-            curr = slideshow[i]
-            if prev in self.instance.horizontal and curr in self.instance.horizontal:
-                back = get_part(slideshow, i - 2, False)
-                front = get_part(slideshow, i + 1, True)
-                previous_part = self.score_part(back + [prev, curr] + front)
-                new_part = self.score_part(back + [curr, prev] + front)
-                delta = new_part - previous_part
-                return slideshow[: i - 1] + [curr, prev] + slideshow[i + 1 :], delta
-
-            return None, 0.0
-
-        def swap_vertical_horizontal(slideshow: list[int], i: int):
-            prev = slideshow[i - 1]
-            curr = slideshow[i]
-            if prev in self.instance.vertical and curr in self.instance.horizontal:
-                prev_prev = slideshow[i - 2]
-                back = get_part(slideshow, i - 3, False)
-                front = get_part(slideshow, i + 1, True)
-                previous_part = self.score_part(back + [prev_prev, prev, curr] + front)
-                new_part = self.score_part(back + [curr, prev_prev, prev] + front)
-                delta = new_part - previous_part
-                return (
-                    slideshow[: i - 2] + [curr, prev_prev, prev] + slideshow[i + 1 :],
-                    delta,
-                )
-
-            return None, 0.0
-
-        def swap_horizontal_vertical(slideshow: list[int], i: int):
-            prev = slideshow[i - 1]
-            curr = slideshow[i]
-            if prev in self.instance.horizontal and curr in self.instance.vertical:
-                next = slideshow[i + 1]
-                back = get_part(slideshow, i - 2, False)
-                front = get_part(slideshow, i + 2, True)
-                previous_part = self.score_part(back + [prev, curr, next] + front)
-                new_part = self.score_part(back + [curr, next, prev] + front)
-                delta = new_part - previous_part
-                return (
-                    slideshow[: i - 1] + [curr, next, prev] + slideshow[i + 2 :],
-                    delta,
-                )
-
-            return None, 0.0
-
         swaps = (
-            swap_horizontal_horizontal,
-            swap_vertical_horizontal,
-            swap_horizontal_vertical,
+            self.swap_horizontal_horizontal,
+            self.swap_vertical_horizontal,
+            self.swap_horizontal_vertical,
         )
 
         for i in range(1, n):
             for swap in swaps:
-                neighbor, delta = swap(solution.slideshow, i)
+                neighbor, delta = swap(slideshow, i)
                 if neighbor is not None:
-                    yield Solution(solution.score + delta, neighbor)
+                    yield Solution(score + delta, neighbor)
 
     def save(self, path: Path, solution: Solution) -> None:
         slideshow = solution.slideshow

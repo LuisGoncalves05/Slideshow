@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from core.problem import SlideshowProblem, Instance, Solution
+from core.problem import SlideshowProblem, Solution
 
 
 class Solver(ABC):
@@ -9,8 +9,8 @@ class Solver(ABC):
 
     _registry: dict[str, type["Solver"]] = {}
 
-    def __init__(self, instance: Instance):
-        self.instance = instance
+    def __init__(self, problem: SlideshowProblem):
+        self.problem = problem
 
     def __init_subclass__(cls, **kwargs: object):
         super().__init_subclass__(**kwargs)
@@ -50,7 +50,7 @@ class BruteForce(Solver):
 
     def solve(self):
         solutions = [
-            Solution(SlideshowProblem(self.instance).score(order), order)
+            Solution(problem.score(order), order)
             for order in self.generate()
         ]
         best_solution = max(solutions)
@@ -63,14 +63,16 @@ class BruteForce(Solver):
         paired together.
         """
 
+        instance = self.problem.instance
+
         # If all photos were used, the only possible slideshow is the empty one
-        if len(used) == len(self.instance.photos):
+        if len(used) == len(instance.photos):
             return [[]]
 
         result: list[list[int]] = []
 
         # Slideshows that start with a horizontal photo
-        for photo in self.instance.horizontal:
+        for photo in instance.horizontal:
             if photo in used:
                 continue
 
@@ -80,11 +82,11 @@ class BruteForce(Solver):
             used.remove(photo)
 
         # Slideshows that start with two horizontal photos
-        for photo_a in self.instance.vertical:
+        for photo_a in instance.vertical:
             if photo_a in used:
                 continue
 
-            for photo_b in self.instance.vertical:
+            for photo_b in instance.vertical:
                 if photo_b in used or photo_b == photo_a:
                     continue
 
@@ -104,7 +106,7 @@ class HillClimbing(Solver):
     """
 
     def solve(self):
-        problem = SlideshowProblem(self.instance)
+        problem = self.problem
         best_solution = problem.initial()
         solutions = [best_solution]
 
@@ -115,7 +117,6 @@ class HillClimbing(Solver):
 
             best_solution = best_neighbor
             solutions.append(best_solution)
-            print(best_solution.score)
 
         return best_solution, solutions
 
@@ -140,13 +141,10 @@ class Genetic(Solver):
 
 if __name__ == "__main__":
     from pathlib import Path
-    path = Path(f"instances/f.txt")
+    path = Path(f"instances/e.txt")
 
-    instance = SlideshowProblem.from_path(path).instance
+    problem = SlideshowProblem.from_path(path)
+    solver = HillClimbing(problem)
 
-    solver = HillClimbing(instance)
-    problem = SlideshowProblem(instance)
-
-    initial = problem.initial()
     s, ls = solver.solve()
     print(s)
