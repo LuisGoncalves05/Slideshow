@@ -30,18 +30,24 @@ class SlideshowProblem:
                 photos.append(Photo(i, orientation, tags))
             return cls(Instance(photos))
 
-    def score(self, slideshow: list[int]) -> float:
+    def score(self, slideshow: list[int]):
         """
         Evaluates a given slideshow solution for a given instance, returning a score.
         """
-
-        photos = self.instance.photos
         if len(slideshow) != len(self.instance.photos):
             raise ValueError(
                 "The solution must contain the same amount of photos as the instance"
             )
 
-        score = 0
+        return self.score_part(slideshow)
+
+    def score_part(self, slideshow: list[int]):
+        """
+        Evaluates a given slideshow partial solution for a given instance, returning a score.
+        """
+        photos = self.instance.photos
+
+        score = 0.0
         previous_tags: set[str] = set()
 
         i = 0
@@ -86,10 +92,10 @@ class SlideshowProblem:
         vl, hl = int(len(vertical) / 2), len(horizontal)
         vertical_positions = random.sample(range(hl + vl), vl)
 
-        photos = [p.id for p in horizontal]
+        photos = horizontal[:]
         for i, position in enumerate(vertical_positions):
-            photos.insert(position, vertical[i].id)
-            photos.insert(position + 1, vertical[i + 1].id)
+            photos.insert(position, vertical[i])
+            photos.insert(position + 1, vertical[i + 1])
 
         score = self.score(photos)
         return Solution(score, photos)
@@ -99,21 +105,80 @@ class SlideshowProblem:
         Returns the neighbors of a solution.
         """
         
-        original = solution.slideshow
-        n = len(original)
-
+        n = len(solution.slideshow)
         if n < 3:
             raise ValueError(f"No possible neighbors for slideshow with {n} photos.")
 
-        # swap two horizontal photos
-        # swap horizontal and vertical photos
-        # swap two vertical non adjacent photos
+        def get_part(slideshow: list[int], i: int, front: bool) -> list[int]:
+            if i < 0 or i >= n:
+                return []
+
+            if slideshow[i] in self.instance.horizontal:
+                return [slideshow[i]]
+
+            if front:
+                return slideshow[i : i + 2]
+            else:
+                return slideshow[i - 1 : i + 1]
+
+        def swap_horizontal_horizontal(slideshow: list[int], i: int):
+            prev = slideshow[i - 1]
+            curr = slideshow[i]
+            if prev in self.instance.horizontal and curr in self.instance.horizontal:
+                back = get_part(slideshow, i - 2, False)
+                front = get_part(slideshow, i + 1, True)
+                previous_part = self.score_part(back + [prev, curr] + front)
+                new_part = self.score_part(back + [curr, prev] + front)
+                delta = new_part - previous_part
+                return slideshow[: i - 1] + [curr, prev] + slideshow[i + 1 :], delta
+
+            return None, 0.0
+
+        def swap_vertical_horizontal(slideshow: list[int], i: int):
+            prev = slideshow[i - 1]
+            curr = slideshow[i]
+            if prev in self.instance.vertical and curr in self.instance.horizontal:
+                prev_prev = slideshow[i - 2]
+                back = get_part(slideshow, i - 3, False)
+                front = get_part(slideshow, i + 1, True)
+                previous_part = self.score_part(back + [prev_prev, prev, curr] + front)
+                new_part = self.score_part(back + [curr, prev_prev, prev] + front)
+                delta = new_part - previous_part
+                return (
+                    slideshow[: i - 2] + [curr, prev_prev, prev] + slideshow[i + 1 :],
+                    delta,
+                )
+
+            return None, 0.0
+
+        def swap_horizontal_vertical(slideshow: list[int], i: int):
+            prev = slideshow[i - 1]
+            curr = slideshow[i]
+            if prev in self.instance.horizontal and curr in self.instance.vertical:
+                next = slideshow[i + 1]
+                back = get_part(slideshow, i - 2, False)
+                front = get_part(slideshow, i + 2, True)
+                previous_part = self.score_part(back + [prev, curr, next] + front)
+                new_part = self.score_part(back + [curr, next, prev] + front)
+                delta = new_part - previous_part
+                return (
+                    slideshow[: i - 1] + [curr, next, prev] + slideshow[i + 2 :],
+                    delta,
+                )
+
+            return None, 0.0
+
+        swaps = (
+            swap_horizontal_horizontal,
+            swap_vertical_horizontal,
+            swap_horizontal_vertical,
+        )
+
         for i in range(1, n):
-            neighbor = (
-                original[: i - 1] + [original[i], original[i - 1]] + original[i + 1 :]
-            )
-            score = self.score(neighbor)
-            yield Solution(score, neighbor)
+            for swap in swaps:
+                neighbor, delta = swap(solution.slideshow, i)
+                if neighbor is not None:
+                    yield Solution(solution.score + delta, neighbor)
 
     def save(self, path: Path, solution: Solution) -> None:
         slideshow = solution.slideshow
@@ -153,19 +218,21 @@ class Instance:
     """
 
     photos: list[Photo]
-    horizontal: list[Photo] = field(init=False)
-    vertical: list[Photo] = field(init=False)
+    horizontal: set[int] = field(init=False)
+    vertical: set[int] = field(init=False)
 
     def __post_init__(self):
-        self.horizontal = [
-            photo
+        self.horizontal = set(
+            photo.id
             for photo in self.photos
             if photo.orientation == Orientation.HORIZONTAL
-        ]
+        )
 
-        self.vertical = [
-            photo for photo in self.photos if photo.orientation == Orientation.VERTICAL
-        ]
+        self.vertical = set(
+            photo.id
+            for photo in self.photos
+            if photo.orientation == Orientation.VERTICAL
+        )
 
         if len(self.vertical) % 2 != 0:
             raise ValueError(

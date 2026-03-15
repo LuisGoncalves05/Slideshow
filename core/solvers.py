@@ -71,29 +71,29 @@ class BruteForce(Solver):
 
         # Slideshows that start with a horizontal photo
         for photo in self.instance.horizontal:
-            if photo.id in used:
+            if photo in used:
                 continue
 
-            used.add(photo.id)
+            used.add(photo)
             for slideshow in self.generate(used):
-                result.append([photo.id] + slideshow)
-            used.remove(photo.id)
+                result.append([photo] + slideshow)
+            used.remove(photo)
 
         # Slideshows that start with two horizontal photos
         for photo_a in self.instance.vertical:
-            if photo_a.id in used:
+            if photo_a in used:
                 continue
 
             for photo_b in self.instance.vertical:
-                if photo_b.id in used or photo_b.id == photo_a.id:
+                if photo_b in used or photo_b == photo_a:
                     continue
 
-                used.add(photo_a.id)
-                used.add(photo_b.id)
+                used.add(photo_a)
+                used.add(photo_b)
                 for slideshow in self.generate(used):
-                    result.append([photo_a.id, photo_b.id] + slideshow)
-                used.remove(photo_a.id)
-                used.remove(photo_b.id)
+                    result.append([photo_a, photo_b] + slideshow)
+                used.remove(photo_a)
+                used.remove(photo_b)
 
         return result
 
@@ -115,6 +115,7 @@ class HillClimbing(Solver):
 
             best_solution = best_neighbor
             solutions.append(best_solution)
+            print(best_solution.score)
 
         return best_solution, solutions
 
@@ -138,21 +139,14 @@ class Genetic(Solver):
 
 
 if __name__ == "__main__":
-    from core.problem import Photo, Orientation
+    from pathlib import Path
+    path = Path(f"instances/f.txt")
 
-    instance = Instance(
-        [
-            Photo(1, Orientation("H"), set(["cat", "beach", "sun"])),
-            Photo(2, Orientation("V"), set(["selfie", "smile"])),
-            Photo(3, Orientation("V"), set(["garden", "selfie"])),
-            Photo(4, Orientation("H"), set(["garden", "cat"])),
-        ]
-    )
+    instance = SlideshowProblem.from_path(path).instance
 
     solver = HillClimbing(instance)
     problem = SlideshowProblem(instance)
 
     initial = problem.initial()
-    print(instance.to_dict())
-
-    print("\n".join([str(i) for i in problem.neighbors(initial)]))
+    s, ls = solver.solve()
+    print(s)
