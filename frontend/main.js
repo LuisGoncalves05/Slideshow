@@ -1,5 +1,5 @@
 let state = {
-    name: 'start'
+    name: 'options'
 };
 
 async function getOptions() {
@@ -32,7 +32,6 @@ async function run(instance, algorithm) {
     draw();
 }
 
-const startSection = document.querySelector('#start');
 const optionsSection = document.querySelector('#options');
 const runResultSection = document.querySelector('#result');
 const runForm = document.querySelector('#options form');
@@ -45,12 +44,10 @@ const runEvolution = document.querySelector('#run-evolution');
 
 
 async function draw() {
-    startSection.style.display = 'none';
     optionsSection.style.display = 'none';
     runResultSection.style.display = 'none';
 
-    if (state.name == 'start') startSection.style.display = 'block';
-    else if (state.name == 'options') {
+    if (state.name == 'options') {
         optionsSection.style.display = 'block';
         for (const instance of state.instances) {
             const option = document.createElement('option');

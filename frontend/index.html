@@ -3,20 +3,27 @@
     <head>
         <script src="socket.js" defer></script>
         <script src="main.js" defer></script>
-
+        <link rel="stylesheet" href="style.css">
+        
         <!-- Don't cache contents -->
         <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     </head>
     <body>
-        <section id="start">
-            hello, world
-        </section>
+        <heading>
+            <h1>Photo Slideshow Problem</h1>
+        </heading>
         <section id="options">
             <form>
-                <select id="instance-select">
-                </select>
-                <select id="algorithm-select">
-                </select>
+                <div class="field">
+                    <label for="instance-select">Instance:</label>
+                    <select id="instance-select">
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="algorithm-select">Algorithm:</label>
+                    <select id="algorithm-select">
+                    </select>
+                </div>
                 <button type="submit">Run</button>
             </form>
         </section>
