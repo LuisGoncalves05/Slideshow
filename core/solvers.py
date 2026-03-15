@@ -50,7 +50,7 @@ class BruteForce(Solver):
 
     def solve(self):
         solutions = [
-            Solution(problem.score(order), order)
+            Solution(self.problem.score(order), order)
             for order in self.generate()
         ]
         best_solution = max(solutions)

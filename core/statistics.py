@@ -1,7 +1,7 @@
 from __future__ import annotations
 from dataclasses import asdict, dataclass
 from time import time
-from core.problem import Instance, Solution
+from core.problem import SlideshowProblem, Solution
 from core.solvers import Solver
 
 
@@ -11,15 +11,15 @@ class Analyzer:
     """
 
     @staticmethod
-    def analyze(instance: Instance, solver_type: type[Solver]) -> Statistics:
+    def analyze(problem: SlideshowProblem, solver_type: type[Solver]) -> Statistics:
         """
         Generates statistics by running the solver until a final solution is
         reached.
         """
 
-        solver = solver_type(instance)
+        solver = solver_type(problem)
         start = time()
-
+        
         best_solution, evolution = solver.solve()
 
         end = time()

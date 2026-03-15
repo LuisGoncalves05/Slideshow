@@ -22,12 +22,12 @@ async function run(instance, algorithm) {
         instance,
         algorithm
     });
-
+    
     state = {
         name: 'run-result',
         instance: response["instance"],
         statistics: response["statistics"]
-    }
+    };
 
     draw();
 }
