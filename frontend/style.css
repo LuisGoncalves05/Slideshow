@@ -14,61 +14,21 @@
     box-sizing: border-box;
 }
 
-body {
-    margin-top: 5em;
-    font-family: var(--primary-font);
-    text-align: center;
-
-    header {
-        padding: 10em 0 4em 0;
-    }
+form {
+    max-width: 40em;
 }
 
-form {
-    margin: 0 auto;
-    max-width: 40em;
-    padding: 1.5em;
+.vertical-spacer-md {
+    height: 3.5em;
+}
 
-    background-color: var(--surface-variant);
-    border-radius: 0.5em;
-
-    select {
-        min-width: 15em;
-    }
-
-    button {
-        margin-left: 0;
-        padding: 0.5em 1.5em;
-        background: var(--bogo-blue);
-        border: none;
-        border-radius: 0.5em;
-        color: var(--surface);
-        cursor: pointer;
-        box-shadow: none;
-        outline: none;
-
-        &:hover {
-            cursor: pointer;
-        }
-    }
-
-    .field {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1em;
-        margin-bottom: 0.75em;
-
-        label {
-            text-align: left;
-            white-space: nowrap;
-        }
-
-        select {
-            padding: 0.5em;
-            border-radius: 0.5em;
-            border: 1px solid var(--primary-blue);
-            background-color: var(--surface);
-        }
-    }
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
 }

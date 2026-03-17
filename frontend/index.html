@@ -1,34 +1,58 @@
 <!DOCTYPE html>
 <html>
-    <head>
-        <script src="socket.js" defer></script>
-        <script src="main.js" defer></script>
-        <link rel="stylesheet" href="style.css">
-        
-        <!-- Don't cache contents -->
-        <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    </head>
-    <body>
-        <heading>
-            <h1>Photo Slideshow Problem</h1>
-        </heading>
-        <section id="options">
-            <form>
-                <div class="field">
-                    <label for="instance-select">Instance:</label>
-                    <select id="instance-select">
+
+<head>
+    <script src="socket.js" defer></script>
+    <script src="main.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"
+        defer></script>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="bootstrap.css">
+
+    <!-- Don't cache contents -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+</head>
+
+<body >
+    <heading class="container text-center">
+        <h1 class="mt-5 text-bold">Photo Slideshow Problem</h1>
+    </heading>
+    <section class="container" id="options">
+        <form class="bg-surface-variant rounded p-4 mx-auto">
+            <h2 class="h4 mb-4 ms-1">Select Options:</h2>
+            <div class="row mb-3">
+                <label class="col" for="instance-select">Instance:</label>
+                <div class="col-4">
+                    <select class="col-4 form-select" id="instance-select">
                     </select>
                 </div>
-                <div class="field">
-                    <label for="algorithm-select">Algorithm:</label>
-                    <select id="algorithm-select">
+            </div>
+            <div class="row mb-3">  
+                <label class="col" for="algorithm-select">Algorithm:</label>
+                <div class="col-4">
+                    <select class="col-4 form-select" size="5" multiple id="algorithm-select">
                     </select>
                 </div>
-                <button type="submit">Run</button>
-            </form>
-        </section>
-        <section id="result">
-            run result: <span id="run-score"></span> (<span id="run-time"></span>s)
-        </section>
-    </body>
+            </div>
+            <div class="row" style="height:2em;">    
+                <button class="col-2 mx-auto btn btn-accent" type="submit">Run</button>
+                <div class="col-auto mx-auto spinner-grow text-accent d-none" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <button class="col-2 mx-auto btn btn-outline-accent d-none disabled" disabled type="submit">Done</button>
+            </div>
+        </form>
+    </section>
+
+    <div class="vertical-spacer-md"></div>
+
+    <section class="container text-center d-none" id="result">
+        <h2 class="h4 mb-4">Run Result:</h2>
+        <p>Score: <span class="fw-bold" id="run-score"></span></p>
+        <p>Time: <span class="fw-bold" id="run-time"></span> seconds</p>
+    </section>
+</body>
+
 </html>
