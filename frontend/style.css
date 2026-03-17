@@ -18,6 +18,10 @@ form {
     max-width: 40em;
 }
 
+canvas {
+    max-height: 20em;
+}
+
 .vertical-spacer-md {
     height: 3.5em;
 }

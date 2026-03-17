@@ -26,7 +26,7 @@ async function run(instance, algorithm) {
     state = {
         name: 'run-result',
         instance: 'a',
-        instaceDetails: response.instanceDetails,
+        instanceDetails: response.instanceDetails,
         results: response.results
     }
 
@@ -71,6 +71,9 @@ async function draw() {
         runResultSection.classList.remove('d-none');
         runScore.innerText = state.results.score;
         runTime.innerText = state.results.time;
+
+        let data = state.results.evolution;
+        createLineChart(state.results.time, data);
     }
 }
 
@@ -78,14 +81,64 @@ waitForWebSocket().then(() => getOptions());
 runForm.addEventListener('submit', (e) => {
     e.preventDefault();
 
-    instance = instanceSelect.value;
-    algorithm = {
+    let instance = instanceSelect.value;
+    let algorithm = {
         name: algorithmSelect.value,
         parameters: {}
     }
-        
+
     formButton.classList.add('d-none');
     loadingSpinner.classList.remove('d-none');
 
     run(instance, algorithm);
 });
+
+function createLineChart(time, values) {
+    const canvas = document.querySelector("canvas");
+    let length = values.length;
+    let data = values.map(v => v[0]);
+
+    let times = [];
+    let t = 0; let delta = time / values.length * 1e3;
+    for (let i = 0; i < values.length; i++) {
+        times.push(t.toFixed(4));
+        t += delta;
+    }
+
+    if (length > 100) {
+        // downsample to 100 points for better performance
+        const step = Math.ceil(length / 100);
+        const lastIndex = data[-1];
+        data = data.filter((_, i) => i % step === 0);
+        data.push(lastIndex);
+        times = times.filter((_, i) => i % step === 0);
+        times.push((time * 1e3).toFixed(4));
+    }
+
+    new Chart(canvas, {
+        type: 'line',
+        data: {
+            labels: times,
+            datasets: [{
+                label: 'Score',
+                data: data,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Time (ms)'
+                    }
+                },
+
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
