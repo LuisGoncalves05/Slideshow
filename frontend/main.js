@@ -22,12 +22,14 @@ async function run(instance, algorithm) {
         instance,
         algorithm
     });
-    
+
     state = {
         name: 'run-result',
-        instance: response["instance"],
-        statistics: response["statistics"]
+        instance: response.instance,
+        statistics: response.statistics
     };
+
+    console.log(response.statistics);
 
     draw();
 }
@@ -35,20 +37,20 @@ async function run(instance, algorithm) {
 const optionsSection = document.querySelector('#options');
 const runResultSection = document.querySelector('#result');
 const runForm = document.querySelector('#options form');
+const formButton = document.querySelector('#options button');
+const loadingSpinner = document.querySelector('#options .spinner-grow');
+const doneButton = document.querySelector('#options button.disabled');
 const instanceSelect = document.querySelector('#instance-select');
 const algorithmSelect = document.querySelector('#algorithm-select');
 const runAlgorithm = document.querySelector('#run-algorithm');
 const runTime = document.querySelector('#run-time');
-const runSolution = document.querySelector('#run-solution');
+const runScore = document.querySelector('#run-score');
 const runEvolution = document.querySelector('#run-evolution');
 
 
 async function draw() {
-    optionsSection.style.display = 'none';
-    runResultSection.style.display = 'none';
-
     if (state.name == 'options') {
-        optionsSection.style.display = 'block';
+        let first = true;
         for (const instance of state.instances) {
             const option = document.createElement('option');
             option.value = instance;
@@ -57,16 +59,25 @@ async function draw() {
         }
         for (const algorithm of state.algorithms) {
             const option = document.createElement('option');
+            if (first) {
+                option.selected = true;
+                first = false;
+            }
             option.value = algorithm;
             option.innerText = algorithm;
+            option.classList.add('mt-1');
+            option.classList.add('rounded');
             algorithmSelect.appendChild(option);
         }
     } else if (state.name == 'run-result') {
-        runResultSection.style.display = 'block';
-        runAlgorithm.innerText = state.statistics.algorithm;
+        loadingSpinner.classList.add('d-none');
+        doneButton.classList.remove('d-none');
+        runResultSection.classList.remove('d-none');
+        runScore.innerText = state.statistics.solution.score;
         runTime.innerText = state.statistics.time;
-        runSolution.innerText = JSON.stringify(state.statistics.solution, null, 0);
-        runEvolution.innerText = JSON.stringify(state.statistics.evolution, null, 0);
+
+        let data = state.statistics.evolution.map((solution) => solution.score);
+        createLineChart(state.statistics.time, data);
     }
 }
 
@@ -79,6 +90,60 @@ runForm.addEventListener('submit', (e) => {
         name: algorithmSelect.value,
         parameters: {} // TODO make parameters usable
     }
-        
+
+    formButton.classList.add('d-none');
+    loadingSpinner.classList.remove('d-none');
+
     run(instance, algorithm);
 });
+
+function createLineChart(time, values) {
+    console.log(time, values);
+    const canvas = document.querySelector("canvas");
+    let length = values.length;
+    let data = values;
+
+    let times = [];
+    let t = 0; let delta = time / values.length * 1e3;
+    for (let i = 0; i < values.length; i++) {
+        times.push(t.toFixed(4));
+        t += delta;
+    }
+
+    if (length > 100) {
+        // downsample to 100 points for better performance
+        const step = Math.ceil(length / 100);
+        const lastIndex = data[-1];
+        data = data.filter((_, i) => i % step === 0);
+        data.push(lastIndex);
+        times = times.filter((_, i) => i % step === 0);
+        times.push((time * 1e3).toFixed(4));
+    }
+
+    new Chart(canvas, {
+        type: 'line',
+        data: {
+            labels: times,
+            datasets: [{
+                label: 'Score',
+                data: data,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Time (ms)'
+                    }
+                },
+
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
