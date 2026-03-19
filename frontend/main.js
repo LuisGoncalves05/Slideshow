@@ -25,10 +25,11 @@ async function run(instance, algorithm) {
 
     state = {
         name: 'run-result',
-        instance: 'a',
-        instanceDetails: response.instanceDetails,
-        results: response.results
-    }
+        instance: response.instance,
+        statistics: response.statistics
+    };
+
+    console.log(response.statistics);
 
     draw();
 }
@@ -41,8 +42,11 @@ const loadingSpinner = document.querySelector('#options .spinner-grow');
 const doneButton = document.querySelector('#options button.disabled');
 const instanceSelect = document.querySelector('#instance-select');
 const algorithmSelect = document.querySelector('#algorithm-select');
-const runScore = document.querySelector('#run-score');
+const runAlgorithm = document.querySelector('#run-algorithm');
 const runTime = document.querySelector('#run-time');
+const runScore = document.querySelector('#run-score');
+const runEvolution = document.querySelector('#run-evolution');
+
 
 async function draw() {
     if (state.name == 'options') {
@@ -69,11 +73,11 @@ async function draw() {
         loadingSpinner.classList.add('d-none');
         doneButton.classList.remove('d-none');
         runResultSection.classList.remove('d-none');
-        runScore.innerText = state.results.score;
-        runTime.innerText = state.results.time;
+        runScore.innerText = state.statistics.solution.score;
+        runTime.innerText = state.statistics.time;
 
-        let data = state.results.evolution;
-        createLineChart(state.results.time, data);
+        let data = state.statistics.evolution.map((solution) => solution.score);
+        createLineChart(state.statistics.time, data);
     }
 }
 
@@ -81,10 +85,10 @@ waitForWebSocket().then(() => getOptions());
 runForm.addEventListener('submit', (e) => {
     e.preventDefault();
 
-    let instance = instanceSelect.value;
-    let algorithm = {
+    const instance = instanceSelect.value;
+    const algorithm = {
         name: algorithmSelect.value,
-        parameters: {}
+        parameters: {} // TODO make parameters usable
     }
 
     formButton.classList.add('d-none');
@@ -94,9 +98,10 @@ runForm.addEventListener('submit', (e) => {
 });
 
 function createLineChart(time, values) {
+    console.log(time, values);
     const canvas = document.querySelector("canvas");
     let length = values.length;
-    let data = values.map(v => v[0]);
+    let data = values;
 
     let times = [];
     let t = 0; let delta = time / values.length * 1e3;
