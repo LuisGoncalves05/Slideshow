@@ -1,0 +1,101 @@
+100
+H 18 tq1 t34 tq2 tc5 tc4 t05 tx1 t86 th5 td4 tn3 t47 t02 t91 t52 t74 t82 tk5
+H 8 tb7 th4 t52 tb5 th5 tm2 tq1 tz6
+H 12 tw3 ts2 tz4 t01 t47 t52 tq1 th5 tm2 tz2 tp6 tr5
+V 11 tb5 ts4 tx td4 tw5 tr1 tc4 t47 t01 t34 th5
+V 3 tq1 th tw5
+V 16 t01 th4 tq1 t05 tx2 tq2 t85 t52 tz6 t73 tm2 tw5 tp2 tc5 t62 tf2
+V 3 tr3 tm5 t05
+V 7 t87 tq6 tx tf5 th tx4 tr2
+V 14 tz2 tq6 t05 tc tb5 tz6 tc4 tl5 tc5 tq1 tj5 tf4 tm5 t6
+H 8 td4 tx1 tg tl t8 t93 t6 tz2
+V 7 t82 tm2 t8 t01 tz2 tm5 t05
+V 4 tz6 tf1 th5 tp1
+V 3 t53 t42 tc5
+H 13 t22 t42 tq2 tw5 tb5 t57 t53 tm2 t52 tp6 t02 tz6 tk5
+V 8 tw3 tc4 t34 ts2 tq1 t52 tp tv5
+V 11 td4 tw3 tx1 th tj6 t02 tq6 th5 tp6 ts2 tr2
+H 10 t86 tq1 t6 tk3 tc t94 t34 t33 t85 t01
+H 10 t53 t32 tz4 tm2 tq2 tk5 tl5 tm5 tq6 tw3
+V 9 th5 tq6 tl t87 tb5 tm2 tf4 tq1 t6
+V 10 th4 t03 tn6 t85 tz2 tx4 tp6 t53 tv2 th5
+H 5 tc tc3 tb5 t91 t52
+V 9 t86 tk1 tx2 tq2 th5 tr6 tz6 tc5 tc4
+V 14 ts2 tq2 tw5 tp1 tb5 t01 ts4 tl3 t34 tn6 tc5 tc1 th4 t47
+V 17 tw3 t34 t12 tq1 tp6 tl5 tz4 tm2 tc1 t74 tz6 tn6 tc4 tf1 tq2 tz2 tj5
+V 11 t52 tl5 t82 tz6 t37 tm2 ts2 tw5 tl2 tr5 tp2
+V 6 tn6 tr5 td4 td1 t02 tz6
+H 4 tb7 th5 t86 t01
+V 11 tf ts4 tw5 t85 t34 tn3 t86 tz6 tx1 tq6 tr5
+H 6 th4 tm tt tw4 t47 tl5
+V 6 tc5 tv6 tc4 tj6 t87 t85
+V 4 tm2 tk5 tc4 tr5
+H 12 tx1 tz5 tb5 t87 tq1 t34 t26 t05 tl5 t25 tv6 tk1
+V 5 tf1 t05 t91 ts2 td4
+V 6 t87 tr5 t53 tz5 tp6 t86
+V 17 tq1 tc5 tk2 tj4 tn3 t53 t87 tf t85 tl tz2 t02 tm2 tl3 t91 tn6 t33
+H 11 tl5 t6 tc4 tc5 t87 tv4 th6 td4 tz6 t53 tq1
+V 7 tc tc4 tl3 tn6 tx4 tm2 tp1
+V 8 th6 t05 t75 t71 td4 th4 t51 tw5
+V 10 tm5 tc4 t52 t85 tm2 td2 ts2 tc5 tq1 th
+H 13 tz5 td th5 tb6 t85 tz4 tx1 tp2 t47 ts2 t02 tw5 tm5
+V 8 tz6 tp6 t02 t53 tx4 tr1 tq6 td
+H 13 tm2 t93 tl5 tl4 tc4 t63 t52 t86 t87 t34 t85 tn5 tb5
+V 14 t6 th5 tx1 t53 tl2 tf tq6 tl1 t74 t02 td t34 ts2 t01
+V 12 tx1 td4 t53 tp6 ts2 t91 t87 th5 tq2 t05 t6 t52
+V 4 t02 tn6 t86 t34
+H 3 t87 t94 tz4
+H 8 th4 tc4 t94 th t05 tw3 tf t01
+V 15 t37 tw3 tr5 t02 t82 tk1 td4 tq6 t86 tc3 tf4 tx1 t53 th6 tb5
+H 9 tq1 tr2 tb5 tv4 tr5 tx1 tq6 th4 tb7
+H 8 t74 tz6 tk5 tq1 t86 tv3 th4 tq2
+V 17 t02 tp1 td4 tl3 tl1 t34 t6 th6 tl5 tx tw3 t01 tf1 tp6 t87 tx1 tw5
+V 12 t25 t87 tf2 tc4 t85 tz2 t02 tk1 tn3 tn5 t34 t01
+V 14 t85 t82 tw6 th4 tw5 t31 t52 tq1 tp2 tw3 t6 tb6 t01 tq2
+V 12 t47 t53 t12 tf1 tx1 t34 th6 tx tf t02 t05 tp2
+H 8 t86 t52 t51 t85 tf4 tw3 t87 th6
+V 14 tx1 tw5 tc4 ts4 tk5 t47 tq1 tq2 t34 t01 tr2 tl5 th5 tj5
+V 3 t47 tb5 tq6
+V 11 t15 t82 tl5 t05 t22 tw5 tz5 t85 tw3 tq2 tf2
+H 3 tm tq2 th5
+V 7 td4 tm th4 t01 t87 ts4 tb5
+V 9 t86 tq6 tq2 ts2 t52 tt6 t53 th4 t05
+H 13 tx1 t85 t87 tj5 tw5 tq6 tr5 t02 tz2 tl5 th6 tq2 ts2
+H 4 tr5 tj1 t85 th4
+H 5 tl5 tl t82 tz4 tp1
+V 13 tr2 t86 tq2 t47 tc5 tn6 t87 t34 t51 th4 tj5 tr5 tk3
+V 6 t51 t41 tr5 tc1 t85 ts2
+H 14 t87 tc4 th6 tz2 tq1 t52 tr5 tf5 tw3 td4 tw5 t42 th5 tk5
+V 7 tr6 t01 tx1 tm5 td4 tc6 tr2
+V 13 t85 t65 t6 tb5 t32 tc5 t05 tv3 tn3 t34 tz6 tq6 tf1
+V 17 td4 tq2 tl3 tq6 tc4 tq1 t05 th4 t47 ts2 tc2 th6 tz4 t86 tw5 tp6 t62
+H 8 t52 tz6 th6 tc5 t02 t66 tp6 tw5
+H 3 th6 tb7 tl5
+H 5 tx2 t86 tw tm2 t02
+V 8 tw5 tb7 tn6 tj6 t62 tb5 t53 t01
+H 15 tx2 tq6 tp6 tc t53 t44 t47 tv3 t85 tp2 tw5 td4 tw3 t34 tx1
+V 13 tz2 tx1 tf1 t47 t86 tb t87 t34 ts2 t52 tm2 t05 tz4
+H 14 tb6 tf4 tc tz2 tq2 t02 th4 tc1 t93 tx1 tm2 t63 td4 tl5
+H 14 t53 t47 tj4 th4 t37 t6 tb7 tf1 tw3 t85 tq3 t87 tq6 tk1
+V 9 t47 tz2 ts4 tq2 t05 tb6 t01 tp2 tc
+V 3 td4 tp1 t31
+V 6 tz4 tn3 t86 t13 t34 tn6
+V 10 tb5 tl5 tc4 t6 tp2 tw5 tr5 ts2 tz4 t86
+V 4 tq6 tn6 tf1 t87
+V 8 th6 t87 tj3 tx1 t01 tz4 tv3 t52
+H 14 t01 tn3 t02 tm2 tq2 tx2 tq6 t86 th6 t94 tt t42 tx1 tw3
+H 10 tw5 t6 td4 t82 tv tp6 tl5 t34 tn3 tp2
+V 5 t57 tv4 td4 tq2 tx1
+V 4 t47 t87 tf1 tw5
+H 15 t3 td4 t51 t82 tz6 t61 tj4 tq1 t47 t87 tw5 tl5 tb5 tj5 tw3
+V 3 t87 t01 t61
+V 6 t45 t02 tx ts2 tm5 tb5
+V 15 th5 tz4 t52 t93 tc5 tq3 tq1 tq2 tz2 t6 t87 t53 tb5 th4 t74
+V 5 ts2 tz2 tn6 tf1 tr5
+V 14 t22 t85 tp2 td4 tf4 tm2 tp6 tl t44 tn6 tz6 tj4 t82 tb5
+V 11 tq1 th4 t02 t86 t26 tx4 tn5 tz6 td4 tb tc4
+V 8 tf2 tz5 t6 t05 td4 t22 th4 t01
+V 8 tf tv4 ts2 tp6 t34 tw5 t01 th5
+H 4 tz4 tq4 tq1 t52
+V 7 tm2 t86 tx1 t47 tz5 tc4 tq6
+V 4 tc5 t34 tp6 tf1
