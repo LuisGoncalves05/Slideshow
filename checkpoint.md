@@ -2,6 +2,9 @@
 
 ## Specification
 
+- We are given a set of photos, both vertical and horizontal. These photos should be ordered in a slideshow in such a way that maximizes the sum of transition scores between photos, and vertical photos should be paired together.
+- Each photo has a set of tags. The score of a transition is defined as the minimum of the common tags between two photos, the number of tags in the first photo, and the number of tags in the second photo. Pairs of vertical photos are considered to be a single photo, and their tags are merged.
+
 ## Related Work
 
 ## Formulation as Search Problem
