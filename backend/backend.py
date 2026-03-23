@@ -65,10 +65,10 @@ def run(arguments: dict[str, Any]) -> tuple[Instance, Statistics]:
     print(f"Running instance {instance_name} with algorithm {algorithm}.")
 
     path = Path(f"instances/{instance_name}.txt")
-    problem = SlideshowProblem.from_path(path)
-    statistics = Analyzer.analyze(problem, solver)
+    instance = SlideshowProblem.load_instance(path)
+    statistics = Analyzer.analyze(instance, solver)
 
-    return problem.instance, statistics
+    return instance, statistics
 
 
 if __name__ == "__main__":
