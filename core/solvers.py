@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from core.problem import SlideshowProblem, Solution
+from core.problem import Instance, Slideshow, SlideshowProblem, Solution
 
 
 class Solver(ABC):
@@ -9,8 +9,8 @@ class Solver(ABC):
 
     _registry: dict[str, type["Solver"]] = {}
 
-    def __init__(self, problem: SlideshowProblem):
-        self.problem = problem
+    def __init__(self, instance: Instance):
+        self.instance = instance
 
     def __init_subclass__(cls, **kwargs: object):
         super().__init_subclass__(**kwargs)
@@ -50,26 +50,26 @@ class BruteForce(Solver):
 
     def solve(self):
         solutions = [
-            Solution(self.problem.score(order), order)
+            Solution(self.instance.score(order), order, self.instance)
             for order in self.generate()
         ]
         best_solution = max(solutions)
 
         return best_solution, solutions
 
-    def generate(self, used: set[int] = set()) -> list[list[int]]:
+    def generate(self, used: set[int] = set()) -> list[Slideshow]:
         """
         Create all possible slideshows, ensuring that vertical photos are
         paired together.
         """
 
-        instance = self.problem.instance
+        instance = self.instance
 
         # If all photos were used, the only possible slideshow is the empty one
         if len(used) == len(instance.photos):
-            return [[]]
+            return [Slideshow([])]
 
-        result: list[list[int]] = []
+        result: list[Slideshow] = []
 
         # Slideshows that start with a horizontal photo
         for photo in instance.horizontal:
@@ -78,7 +78,7 @@ class BruteForce(Solver):
 
             used.add(photo)
             for slideshow in self.generate(used):
-                result.append([photo] + slideshow)
+                result.append(Slideshow([photo] + slideshow))
             used.remove(photo)
 
         # Slideshows that start with two horizontal photos
@@ -93,7 +93,7 @@ class BruteForce(Solver):
                 used.add(photo_a)
                 used.add(photo_b)
                 for slideshow in self.generate(used):
-                    result.append([photo_a, photo_b] + slideshow)
+                    result.append(Slideshow([photo_a, photo_b] + slideshow))
                 used.remove(photo_a)
                 used.remove(photo_b)
 
@@ -106,12 +106,12 @@ class HillClimbing(Solver):
     """
 
     def solve(self):
-        problem = self.problem
-        best_solution = problem.initial()
+        instance = self.instance
+        best_solution = instance.initial()
         solutions = [best_solution]
 
         while True:
-            best_neighbor = max(problem.neighbors(best_solution))
+            best_neighbor = max(best_solution.neighbors())
             if best_neighbor <= best_solution:
                 break
 
@@ -127,7 +127,9 @@ class SimulatedAnnealing(Solver):
     """
 
     def solve(self):
-        return Solution(0, []), [Solution(0, [])]
+        return Solution(0, Slideshow([]), self.instance), [
+            Solution(0, Slideshow([]), self.instance)
+        ]
 
 
 class Genetic(Solver):
@@ -136,14 +138,17 @@ class Genetic(Solver):
     """
 
     def solve(self):
-        return Solution(0, []), [Solution(0, [])]
+        return Solution(0, Slideshow([]), self.instance), [
+            Solution(0, Slideshow([]), self.instance)
+        ]
 
 
 if __name__ == "__main__":
     from pathlib import Path
+
     path = Path(f"instances/e.txt")
 
-    problem = SlideshowProblem.from_path(path)
+    problem = SlideshowProblem.load_instance(path)
     solver = HillClimbing(problem)
 
     s, ls = solver.solve()
