@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
-from core.problem import Instance, SlideshowProblem, Solution
+from core.problem import Instance, SlideshowProblem, Solution, Orientation, Slide, HorizonontalSlide, VerticalSlide
+from itertools import permutations
 
 
 class Solver(ABC):
@@ -49,53 +50,37 @@ class BruteForce(Solver):
     """
 
     def solve(self):
-        solutions = [
-            Solution(self.instance.score(order), order, self.instance)
-            for order in self.generate()
-        ]
-        best_solution = max(solutions)
+        solutions = self.generate()
+        best = max(solutions, key = lambda solution: solution.score)
 
-        return best_solution, solutions
+        for slide in best.slideshow:
+            if isinstance(slide, HorizonontalSlide):
+                print('horizontal')
+                print(slide.photo.id)
+            else:
+                assert isinstance(slide, VerticalSlide)
+                print('vertical')
+                print(slide.left.id)
+                print(slide.right.id)
 
-    def generate(self, used: set[int] = set()):
+        return best, solutions
+
+    def generate(self):
         """
         Create all possible slideshows, ensuring that vertical photos are
         paired together.
         """
 
-        instance = self.instance
+        horizontal = [photo for photo in self.instance.photos if photo.orientation == Orientation.HORIZONTAL]
+        vertical = [photo for photo in self.instance.photos if photo.orientation == Orientation.VERTICAL]
 
-        # If all photos were used, the only possible slideshow is the empty one
-        if len(used) == len(instance.photos):
-            return [Slideshow([])]
-
-        result: list[Slideshow] = []
-
-        # Slideshows that start with a horizontal photo
-        for photo in instance.horizontal:
-            if photo in used:
-                continue
-
-            used.add(photo)
-            for slideshow in self.generate(used):
-                result.append(Slideshow([photo] + slideshow))
-            used.remove(photo)
-
-        # Slideshows that start with two horizontal photos
-        for photo_a in instance.vertical:
-            if photo_a in used:
-                continue
-
-            for photo_b in instance.vertical:
-                if photo_b in used or photo_b == photo_a:
-                    continue
-
-                used.add(photo_a)
-                used.add(photo_b)
-                for slideshow in self.generate(used):
-                    result.append(Slideshow([photo_a, photo_b] + slideshow))
-                used.remove(photo_a)
-                used.remove(photo_b)
+        result: list[Solution] = []
+        for h in permutations(horizontal):
+            for v in permutations(vertical):
+                horizontal_slides = [HorizonontalSlide(photo) for photo in h]
+                vertical_slides = [VerticalSlide(a, b) for a, b in zip(v[::2], v[1::2])]
+                slideshow: list[Slide] = list(horizontal_slides + vertical_slides)
+                result.append(Solution(slideshow))
 
         return result
 
@@ -105,7 +90,7 @@ class HillClimbing(Solver):
     Hill-climbing approach to the slideshow problem.
     """
 
-    NEIGHBORS_GENERATED = 2
+    NEIGHBORS_GENERATED = 20
 
     def solve(self):
         best = Solution.random(self.instance)
@@ -122,7 +107,16 @@ class HillClimbing(Solver):
                     changed = True
 
             solutions.append(best)
-            print(best.score)
+
+        for slide in best.slideshow:
+            if isinstance(slide, HorizonontalSlide):
+                print('horizontal')
+                print(slide.photo.id)
+            else:
+                assert isinstance(slide, VerticalSlide)
+                print('vertical')
+                print(slide.left.id)
+                print(slide.right.id)
 
         return best, solutions
 

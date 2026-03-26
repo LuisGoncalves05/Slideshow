@@ -46,7 +46,7 @@ class Statistics:
     solution: Solution
     evolution: list[Solution]
 
-    def to_dict(self):
+    def json(self):
         data = asdict(self)
         data["solution"] = self.solution.json()
         data["evolution"] = [s.json() for s in self.evolution]

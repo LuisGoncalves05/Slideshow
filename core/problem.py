@@ -120,7 +120,7 @@ class Solution:
     Represents a solution to an instance of an optimization problem.
     """
 
-    def __init__(self, slideshow: list[Slide]):
+    def __init__(self, slideshow: list[Slide], score: int | None = None):
         self.slideshow = slideshow
 
         # Although not strictly needed, this prevents iteration of the complete
@@ -128,9 +128,10 @@ class Solution:
         self.vertical_indices = [i for i, slide in enumerate(slideshow) if isinstance(slide, VerticalSlide)]
 
         # The result of get_score is also cached to prevent further calculaitns
-        self.score = self.calculate_score()
+        if score is None: self.score = self.complete_score()
+        else: self.score = score
 
-    def calculate_score(self):
+    def complete_score(self):
         """
         Evaluates a given slideshow solution for a given instance, returning a score.
         """
@@ -139,6 +140,32 @@ class Solution:
 
         tags = [slide.tags() for slide in self.slideshow]
         for a, b in zip(tags, tags[1:]):
+            result += min(
+                len(a & b),
+                len(a - b),
+                len(b - a)
+            )
+
+        return result
+
+    def score_slide(self, slides: list[Slide], index: int):
+        """
+        Scores the transitions associated with a slide
+        """
+        result = 0
+
+        if index > 0:
+            a = slides[index - 1].tags()
+            b = slides[index].tags()
+            result += min(
+                len(a & b),
+                len(a - b),
+                len(b - a)
+            )
+
+        if index < len(slides) - 1:
+            a = slides[index].tags()
+            b = slides[index + 1].tags()
             result += min(
                 len(a & b),
                 len(a - b),
@@ -168,7 +195,9 @@ class Solution:
         b = math.floor(random.random() * len(result))
         result[a], result[b] = result[b], result[a]
 
-        return Solution(result)
+        score = self.score - self.score_slide(self.slideshow, a) - self.score_slide(self.slideshow, b) + self.score_slide(result, a) + self.score_slide(result, b)
+
+        return Solution(result, score)
 
     def swap_vertical(self):
         """
@@ -183,8 +212,8 @@ class Solution:
 
         assert isinstance(left, VerticalSlide) and isinstance(right, VerticalSlide)
 
-        result[a] = VerticalSlide(left.left, right.right)
-        result[b] = VerticalSlide(right.left, left.right)
+        result[self.vertical_indices[a]] = VerticalSlide(left.left, right.right)
+        result[self.vertical_indices[b]] = VerticalSlide(right.left, left.right)
 
         return Solution(result)
 
@@ -199,7 +228,7 @@ class Solution:
 
         random.shuffle(vertical)
         horizontal_slides = [HorizonontalSlide(photo) for photo in horizontal]
-        vertical_slides = [VerticalSlide(a, b) for a, b in zip(horizontal[::2], horizontal[1::2])]
+        vertical_slides = [VerticalSlide(a, b) for a, b in zip(vertical[::2], vertical[1::2])]
 
         slideshow: list[Slide] = list(horizontal_slides + vertical_slides)
         random.shuffle(slideshow)

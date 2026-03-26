@@ -30,7 +30,7 @@ async def handler(websocket: ServerConnection):
                         {
                             "type": "run-results",
                             "instance": instance.json(),
-                            "statistics": statistics.to_dict(),
+                            "statistics": statistics.json(),
                         }
                     )
                 )
