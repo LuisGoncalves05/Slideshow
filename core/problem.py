@@ -27,6 +27,11 @@ class SlideshowProblem:
                 orientation = Orientation(line[0])
                 tags = set(line[2:])
                 photos.append(Photo(i, orientation, tags))
+
+            vcount = sum(1 for photo in photos if photo.orientation == Orientation.VERTICAL)
+            if vcount % 2 != 0: raise ValueError(
+                "Instance of the problem must have an even number of vertical photos."
+            )
             return Instance(photos)
 
     def save(self, instance: Instance, path: Path, solution: Solution) -> None:
@@ -78,13 +83,13 @@ class Slide(ABC):
     def json(self) -> Any:
         pass
 
+@dataclass
 class HorizonontalSlide(Slide):
     """
     Represents a slide with a single horizontal photo in the slideshow problem
     """
 
-    def __init__(self, photo: Photo):
-        self.photo = photo
+    photo: Photo
 
     def tags(self):
         return self.photo.tags
@@ -95,14 +100,14 @@ class HorizonontalSlide(Slide):
             'photo': self.photo.json()
         }
 
+@dataclass
 class VerticalSlide(Slide):
     """
     Represents a slide with two vertical photos in the slideshow problem
     """
 
-    def __init__(self, left: Photo, right: Photo):
-        self.left = left
-        self.right = right
+    left: Photo
+    right: Photo
 
     def tags(self):
         return self.left.tags.union(self.right.tags)
@@ -241,18 +246,13 @@ class Solution:
         }
 
 
+@dataclass
 class Instance:
     """
     Represents an instance of the slideshow problem.
     """
 
-    def __init__(self, photos: list[Photo]):
-        self.photos = photos
-
-        vcount = sum(1 for photo in photos if photo.orientation == Orientation.VERTICAL)
-        if vcount % 2 != 0: raise ValueError(
-            "Instance of the problem must have an even number of vertical photos."
-        )
+    photos: list[Photo]
 
     def json(self):
         return [photo.json() for photo in self.photos]
