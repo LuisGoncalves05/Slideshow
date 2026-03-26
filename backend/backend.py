@@ -29,7 +29,7 @@ async def handler(websocket: ServerConnection):
                     json.dumps(
                         {
                             "type": "run-results",
-                            "instance": instance.to_dict(),
+                            "instance": instance.json(),
                             "statistics": statistics.to_dict(),
                         }
                     )
@@ -38,6 +38,7 @@ async def handler(websocket: ServerConnection):
                 raise ValueError(f"Unknown message type: {data['type']}")
 
         except Exception as e:
+            raise e
             await websocket.send(json.dumps({"type": "error", "message": str(e)}))
 
 

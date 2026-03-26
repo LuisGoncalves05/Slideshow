@@ -19,7 +19,7 @@ class Analyzer:
 
         solver = solver_type(instance)
         start = time()
-        
+
         best_solution, evolution = solver.solve()
 
         end = time()
@@ -48,6 +48,6 @@ class Statistics:
 
     def to_dict(self):
         data = asdict(self)
-        data["solution"] = self.solution.to_dict()
-        data["evolution"] = [s.to_dict() for s in self.evolution]
+        data["solution"] = self.solution.json()
+        data["evolution"] = [s.json() for s in self.evolution]
         return data

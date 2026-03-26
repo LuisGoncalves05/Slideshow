@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from core.problem import Instance, Slideshow, SlideshowProblem, Solution
+from core.problem import Instance, SlideshowProblem, Solution
 
 
 class Solver(ABC):
@@ -11,6 +11,13 @@ class Solver(ABC):
 
     def __init__(self, instance: Instance):
         self.instance = instance
+
+    @abstractmethod
+    def solve(self) -> tuple[Solution, list[Solution]]:
+        """
+        Executes the strategy and returns the best solution and the list of solutions that lead to it.
+        """
+        pass
 
     def __init_subclass__(cls, **kwargs: object):
         super().__init_subclass__(**kwargs)
@@ -35,13 +42,6 @@ class Solver(ABC):
         except KeyError:
             raise ValueError(f"Solver name '{name}' is invalid.")
 
-    @abstractmethod
-    def solve(self) -> tuple[Solution, list[Solution]]:
-        """
-        Executes the strategy and returns the best solution and the list of solutions that lead to it.
-        """
-        pass
-
 
 class BruteForce(Solver):
     """
@@ -57,7 +57,7 @@ class BruteForce(Solver):
 
         return best_solution, solutions
 
-    def generate(self, used: set[int] = set()) -> list[Slideshow]:
+    def generate(self, used: set[int] = set()):
         """
         Create all possible slideshows, ensuring that vertical photos are
         paired together.
@@ -105,20 +105,26 @@ class HillClimbing(Solver):
     Hill-climbing approach to the slideshow problem.
     """
 
+    NEIGHBORS_GENERATED = 2
+
     def solve(self):
-        instance = self.instance
-        best_solution = instance.initial()
-        solutions = [best_solution]
+        best = Solution.random(self.instance)
+        solutions = [best]
 
-        while True:
-            best_neighbor = max(best_solution.neighbors())
-            if best_neighbor <= best_solution:
-                break
+        changed = True
+        while changed:
+            changed = False
 
-            best_solution = best_neighbor
-            solutions.append(best_solution)
+            neighbors = [best.neighbor() for _ in range(self.NEIGHBORS_GENERATED)]
+            for neighbor in neighbors:
+                if neighbor.score > best.score:
+                    best = neighbor
+                    changed = True
 
-        return best_solution, solutions
+            solutions.append(best)
+            print(best.score)
+
+        return best, solutions
 
 
 class SimulatedAnnealing(Solver):
@@ -146,7 +152,7 @@ class Genetic(Solver):
 if __name__ == "__main__":
     from pathlib import Path
 
-    path = Path(f"instances/e.txt")
+    path = Path("instances/e.txt")
 
     problem = SlideshowProblem.load_instance(path)
     solver = HillClimbing(problem)
