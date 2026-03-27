@@ -28,9 +28,6 @@ async function run(instance, algorithm) {
         instance: response.instance,
         statistics: response.statistics
     };
-
-    console.log(response.statistics);
-
     draw();
 }
 
@@ -76,7 +73,7 @@ async function draw() {
         runScore.innerText = state.statistics.solution.score;
         runTime.innerText = state.statistics.time;
 
-        let data = state.statistics.evolution.map((solution) => solution.score);
+        let data = state.statistics.evolution;
         createLineChart(state.statistics.time, data);
     }
 }

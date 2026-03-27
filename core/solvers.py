@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
-from core.problem import Instance, SlideshowProblem, Solution, Orientation, Slide, HorizonontalSlide, VerticalSlide
+from core.problem import Instance, SlideshowProblem, Solution, Orientation, Slide, HorizonontalSlide, VerticalSlide, Photo
 from itertools import permutations
-import math, random
+import random
 
 
 class Solver(ABC):
@@ -15,7 +15,7 @@ class Solver(ABC):
         self.instance = instance
 
     @abstractmethod
-    def solve(self) -> tuple[Solution, list[Solution]]:
+    def solve(self) -> tuple[Solution, list[int]]:
         """
         Executes the strategy and returns the best solution and the list of solutions that lead to it.
         """
@@ -53,18 +53,8 @@ class BruteForce(Solver):
     def solve(self):
         solutions = self.generate()
         best = max(solutions, key = lambda solution: solution.score)
-
-        for slide in best.slideshow:
-            if isinstance(slide, HorizonontalSlide):
-                print('horizontal')
-                print(slide.photo.id)
-            else:
-                assert isinstance(slide, VerticalSlide)
-                print('vertical')
-                print(slide.left.id)
-                print(slide.right.id)
-
-        return best, solutions
+        scores = [solution.score for solution in solutions]
+        return best, scores
 
     def generate(self):
         """
@@ -76,12 +66,23 @@ class BruteForce(Solver):
         vertical = [photo for photo in self.instance.photos if photo.orientation == Orientation.VERTICAL]
 
         result: list[Solution] = []
-        for v in permutations(vertical):
+        for v in self.generate_pairings(vertical):
             horizontal_slides = [HorizonontalSlide(photo) for photo in horizontal]
             vertical_slides = [VerticalSlide(a, b) for a, b in zip(v[::2], v[1::2])]
             slideshow: list[Slide] = list(horizontal_slides + vertical_slides)
             for s in permutations(slideshow):
                 result.append(Solution(list(s)))
+
+        return result
+
+    def generate_pairings(self, vertical: list[Photo]) -> list[list[Photo]]:
+        if vertical == []: return [[]]
+
+        result: list[list[Photo]] = []
+        for i in range(1, len(vertical)):
+            a, b = vertical[0], vertical[i]
+            for rest in self.generate_pairings(vertical[1:i] + vertical[i + 1:]):
+                result.append([a, b] + rest)
 
         return result
 
@@ -95,7 +96,7 @@ class HillClimbing(Solver):
 
     def solve(self):
         best = Solution.random(self.instance)
-        solutions = [best]
+        scores = [best.score]
 
         changed = True
         while changed:
@@ -107,7 +108,7 @@ class HillClimbing(Solver):
                     best = neighbor
                     changed = True
 
-            solutions.append(best)
+            scores.append(best.score)
 
         for slide in best.slideshow:
             if isinstance(slide, HorizonontalSlide):
@@ -119,7 +120,7 @@ class HillClimbing(Solver):
                 print(slide.left.id)
                 print(slide.right.id)
 
-        return best, solutions
+        return best, scores
 
 
 class SimulatedAnnealing(Solver):
@@ -145,7 +146,7 @@ class Genetic(Solver):
         population = [Solution.random(self.instance) for _ in range(self.POPULATION_SIZE)]
 
         best = population[0]
-        solutions = [best]
+        scores = [best.score]
         iterations_without_improvement = 0
 
         while iterations_without_improvement < self.PLATEAU_LIMIT:
@@ -165,7 +166,7 @@ class Genetic(Solver):
                 best = candidate
                 iterations_without_improvement = 0
 
-            solutions.append(candidate)
+            scores.append(candidate.score)
 
         for slide in best.slideshow:
             if isinstance(slide, HorizonontalSlide):
@@ -177,7 +178,7 @@ class Genetic(Solver):
                 print(slide.left.id)
                 print(slide.right.id)
 
-        return best, solutions
+        return best, scores
 
     def roulette_select(self, population: list[Solution], n: int):
         total = sum(solution.score for solution in population)

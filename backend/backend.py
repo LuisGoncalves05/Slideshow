@@ -25,6 +25,7 @@ async def handler(websocket: ServerConnection):
 
             elif data["type"] == "run-request":
                 instance, statistics = run(data)
+                print(statistics.json())
                 await websocket.send(
                     json.dumps(
                         {

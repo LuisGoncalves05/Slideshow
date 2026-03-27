@@ -44,10 +44,10 @@ class Statistics:
     algorithm: str
     time: float
     solution: Solution
-    evolution: list[Solution]
+    evolution: list[int]
 
     def json(self):
         data = asdict(self)
         data["solution"] = self.solution.json()
-        data["evolution"] = [s.json() for s in self.evolution]
+        data["evolution"] = self.evolution
         return data
