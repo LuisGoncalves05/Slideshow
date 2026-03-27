@@ -8,6 +8,8 @@ import random
 from typing import Any
 from abc import ABC, abstractmethod
 
+random.seed(42)
+
 class SlideshowProblem:
     """
     Represents a photo slideshow optimization problem.
@@ -83,6 +85,10 @@ class Slide(ABC):
     def json(self) -> Any:
         pass
 
+    @abstractmethod
+    def __str__(self) -> str:
+        pass
+
 @dataclass
 class HorizonontalSlide(Slide):
     """
@@ -99,6 +105,9 @@ class HorizonontalSlide(Slide):
             'type': Orientation.HORIZONTAL.value,
             'photo': self.photo.json()
         }
+
+    def __str__(self):
+        return str(self.photo.id)
 
 @dataclass
 class VerticalSlide(Slide):
@@ -118,6 +127,9 @@ class VerticalSlide(Slide):
             'left': self.left.json(),
             'right': self.right.json()
         }
+
+    def __str__(self) -> str:
+        return f'{self.left.id} {self.right.id}'
 
 
 class Solution:
@@ -222,6 +234,90 @@ class Solution:
 
         return Solution(result)
 
+    def crossover(self, other: Solution):
+        a = random.randint(0, len(self.slideshow))
+        b = random.randint(0, len(self.slideshow))
+        if b < a: a, b = b, a
+
+        first = self.slideshow[0:a] + [None] * (b - a) + self.slideshow[b:]
+        second = [None] * a + self.slideshow[a:b] + [None] * (len(self.slideshow) - b)
+
+        first_elements: set[int] = set()
+        for slide in first:
+            if isinstance(slide, HorizonontalSlide):
+                first_elements.add(slide.photo.id)
+            elif isinstance(slide, VerticalSlide):
+                first_elements.add(slide.left.id)
+                first_elements.add(slide.right.id)
+
+        second_elements: set[int] = set()
+        for slide in second:
+            if isinstance(slide, HorizonontalSlide):
+                second_elements.add(slide.photo.id)
+            elif isinstance(slide, VerticalSlide):
+                second_elements.add(slide.left.id)
+                second_elements.add(slide.right.id)
+
+        i = a # pointer to position in first array
+        j = 0 # pointer to position in the slideshow
+        waiting: Photo | None = None
+        while i < b and j < len(other.slideshow):
+            slide = other.slideshow[j]
+            j += 1
+
+            if isinstance(slide, HorizonontalSlide):
+                if slide.photo.id in first_elements: continue
+                first[i] = slide
+                i += 1
+
+            if isinstance(slide, VerticalSlide):
+                if slide.left.id in first_elements and slide.right.id in first_elements: continue
+
+                if slide.left.id not in first_elements and slide.right.id not in first_elements:
+                    first[i] = slide
+                    i += 1
+                else:
+                    if slide.left.id in first_elements:  considering = slide.right
+                    else: considering = slide.left
+                    if waiting is None:
+                        waiting = considering
+                    else:
+                        first[i] = VerticalSlide(waiting, considering)
+                        i += 1
+                        waiting = None
+
+        i = 0 if a != 0 else b # pointer to position in second array
+        j = 0 # pointer to position in the slideshow
+        waiting = None
+        while i < len(first) and j < len(self.slideshow):
+            slide = self.slideshow[j]
+            j += 1
+
+            if isinstance(slide, HorizonontalSlide):
+                if slide.photo.id in second_elements: continue
+                second[i] = slide
+                i += 1
+
+            if isinstance(slide, VerticalSlide):
+                if slide.left.id in second_elements and slide.right.id in second_elements: continue
+
+                if slide.left.id not in second_elements and slide.right.id not in second_elements:
+                    second[i] = slide
+                    i += 1
+                else:
+                    if slide.left.id in second_elements: considering = slide.right
+                    else: considering = slide.left
+                    if waiting is None:
+                        waiting = considering
+                    else:
+                        second[i] = VerticalSlide(waiting, considering)
+                        i += 1
+                        waiting = None
+
+            if i == a: i = b
+
+        return Solution(first), Solution(second)
+
     @staticmethod
     def random(instance: Instance):
         """
@@ -244,6 +340,9 @@ class Solution:
             'score': self.score,
             'slides': [slide.json() for slide in self.slideshow]
         }
+
+    def __str__(self):
+        return str(self.slideshow)
 
 
 @dataclass

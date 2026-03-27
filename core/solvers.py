@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from core.problem import Instance, SlideshowProblem, Solution, Orientation, Slide, HorizonontalSlide, VerticalSlide
 from itertools import permutations
+import math, random
 
 
 class Solver(ABC):
@@ -75,12 +76,12 @@ class BruteForce(Solver):
         vertical = [photo for photo in self.instance.photos if photo.orientation == Orientation.VERTICAL]
 
         result: list[Solution] = []
-        for h in permutations(horizontal):
-            for v in permutations(vertical):
-                horizontal_slides = [HorizonontalSlide(photo) for photo in h]
-                vertical_slides = [VerticalSlide(a, b) for a, b in zip(v[::2], v[1::2])]
-                slideshow: list[Slide] = list(horizontal_slides + vertical_slides)
-                result.append(Solution(slideshow))
+        for v in permutations(vertical):
+            horizontal_slides = [HorizonontalSlide(photo) for photo in horizontal]
+            vertical_slides = [VerticalSlide(a, b) for a, b in zip(v[::2], v[1::2])]
+            slideshow: list[Slide] = list(horizontal_slides + vertical_slides)
+            for s in permutations(slideshow):
+                result.append(Solution(list(s)))
 
         return result
 
@@ -137,10 +138,64 @@ class Genetic(Solver):
     Genetic algorithm approach to the slideshow problem.
     """
 
+    POPULATION_SIZE = 20
+    PLATEAU_LIMIT = 50
+
     def solve(self):
-        return Solution(0, Slideshow([]), self.instance), [
-            Solution(0, Slideshow([]), self.instance)
-        ]
+        population = [Solution.random(self.instance) for _ in range(self.POPULATION_SIZE)]
+
+        best = population[0]
+        solutions = [best]
+        iterations_without_improvement = 0
+
+        while iterations_without_improvement < self.PLATEAU_LIMIT:
+            iterations_without_improvement += 1
+
+            offspring: list[Solution] = []
+            for i in range(0, self.POPULATION_SIZE, 2):
+                a, b = population[i].crossover(population[i + 1])
+                a = a.neighbor()
+                b = b.neighbor()
+                offspring.extend([a, b])
+
+            population = self.roulette_select(population + offspring, self.POPULATION_SIZE)
+            candidate = max(population, key = lambda solution: solution.score)
+
+            if best.score < candidate.score:
+                best = candidate
+                iterations_without_improvement = 0
+
+            solutions.append(candidate)
+
+        for slide in best.slideshow:
+            if isinstance(slide, HorizonontalSlide):
+                print('horizontal')
+                print(slide.photo.id)
+            else:
+                assert isinstance(slide, VerticalSlide)
+                print('vertical')
+                print(slide.left.id)
+                print(slide.right.id)
+
+        return best, solutions
+
+    def roulette_select(self, population: list[Solution], n: int):
+        total = sum(solution.score for solution in population)
+        probabilities = [solution.score / total for solution in population]
+        return [self.choose(population, probabilities) for _ in range(self.POPULATION_SIZE)]
+
+    def choose(self, population: list[Solution], scores: list[float]):
+        target = random.random()
+        total = 0
+
+        for i, score in enumerate(scores):
+            if total + score >= target:
+                return population[i]
+            total += score
+
+        # This should not be reached, but perhaps it will, due to floating point
+        # imprecisions?
+        raise ValueError("sum of all scores is less than the target value")
 
 
 if __name__ == "__main__":
