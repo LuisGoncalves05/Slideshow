@@ -210,7 +210,7 @@ class Solution:
 
         a = math.floor(random.random() * len(result))
         b = math.floor(random.random() * len(result))
-        result[a], result[b] = result[b], result[a]
+        result[a:b + 1] = reversed(result[a:b + 1])
 
         score = self.score - self.score_slide(self.slideshow, a) - self.score_slide(self.slideshow, b) + self.score_slide(result, a) + self.score_slide(result, b)
 

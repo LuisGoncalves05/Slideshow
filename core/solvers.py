@@ -139,8 +139,8 @@ class Genetic(Solver):
     Genetic algorithm approach to the slideshow problem.
     """
 
-    POPULATION_SIZE = 20
-    PLATEAU_LIMIT = 50
+    POPULATION_SIZE = 10
+    PLATEAU_LIMIT = 30
 
     def solve(self):
         population = [Solution.random(self.instance) for _ in range(self.POPULATION_SIZE)]
@@ -168,21 +168,13 @@ class Genetic(Solver):
 
             scores.append(candidate.score)
 
-        for slide in best.slideshow:
-            if isinstance(slide, HorizonontalSlide):
-                print('horizontal')
-                print(slide.photo.id)
-            else:
-                assert isinstance(slide, VerticalSlide)
-                print('vertical')
-                print(slide.left.id)
-                print(slide.right.id)
-
         return best, scores
 
     def roulette_select(self, population: list[Solution], n: int):
-        total = sum(solution.score for solution in population)
-        probabilities = [solution.score / total for solution in population]
+        minimum = min(solution.score for solution in population)
+        scores = [solution.score - minimum + 1 for solution in population]
+        total = sum(scores)
+        probabilities = [score / total for score in scores]
         return [self.choose(population, probabilities) for _ in range(self.POPULATION_SIZE)]
 
     def choose(self, population: list[Solution], scores: list[float]):
