@@ -176,9 +176,10 @@ class Solution:
 
         return result
 
-    def score_slide(self, slideshow: list[Slide], index: int):
+    @staticmethod
+    def score_slide(slideshow: list[Slide], index: int):
         """
-        Scores the transitions associated with a slide
+        Scores the transitions associated with a slide.
         """
 
         result = 0
@@ -277,24 +278,40 @@ class Solution:
         Returns a new solution by swapping the slides at vertical indices a and
         b.
         """
-        result = self.slideshow.copy()
+        slideshow = self.slideshow
+        result = slideshow.copy()
 
-        left = self.slideshow[self.vertical_indices[a]]
-        right = self.slideshow[self.vertical_indices[b]]
+        slideshow_a = self.vertical_indices[a]
+        slideshow_b = self.vertical_indices[b]
+        left = self.slideshow[slideshow_a]
+        right = self.slideshow[slideshow_b]
 
         assert isinstance(left, VerticalSlide)
         assert isinstance(right, VerticalSlide)
 
-        result[self.vertical_indices[a]] = VerticalSlide(left.left, right.right)
-        result[self.vertical_indices[b]] = VerticalSlide(right.left, left.right)
+        result[slideshow_a] = VerticalSlide(left.left, right.right)
+        result[slideshow_b] = VerticalSlide(right.left, left.right)
+        left_result = result[slideshow_a]
+        right_result = result[slideshow_b]
 
-        score = (
-            self.score
-            - self.score_slide(self.slideshow, self.vertical_indices[a])
-            - self.score_slide(self.slideshow, self.vertical_indices[b])
-            + self.score_slide(result, self.vertical_indices[a])
-            + self.score_slide(result, self.vertical_indices[b])
-        )
+        score = self.score_slide
+        old = score(slideshow, slideshow_a) + score(slideshow, slideshow_b)
+        new = score(result, slideshow_a) + score(result, slideshow_b)
+
+        if abs(slideshow_a - slideshow_b) == 1:
+            # subtract the overlapping transition
+            old -= min(
+                len(left.tags() & right.tags()),
+                len(left.tags() - right.tags()),
+                len(right.tags() - left.tags()),
+            )
+            new -= min(
+                len(left_result.tags() & right_result.tags()),
+                len(left_result.tags() - right_result.tags()),
+                len(right_result.tags() - left_result.tags()),
+            )
+
+        score = self.score - old + new
 
         return Solution(result, score)
 

@@ -1,10 +1,10 @@
 from abc import ABC, abstractmethod
+from typing import Any, Generator
 from core.problem import (
     Instance,
     SlideshowProblem,
     Solution,
     Orientation,
-    Slide,
     HorizontalSlide,
     VerticalSlide,
 )
@@ -74,8 +74,20 @@ class BruteForce(Solver):
     def solve(self):
         solutions = self.generate()
         best = max(solutions, key=lambda solution: solution.score)
-
         return best, solutions
+
+    @staticmethod
+    def _join(a: list[Any], b: list[Any]) -> Generator[Any, Any, Any]:
+        if not a:
+            yield b
+        elif not b:
+            yield a
+        else:
+            for rest in BruteForce._join(a[1:], b):
+                yield [a[0], *rest]
+
+            for rest in BruteForce._join(a, b[1:]):
+                yield [b[0], *rest]
 
     def generate(self):
         """
@@ -94,16 +106,19 @@ class BruteForce(Solver):
             if photo.orientation == Orientation.VERTICAL
         ]
 
-        result: list[Solution] = []
-        for h in permutations(horizontal):
-            for v in permutations(vertical):
-                horizontal_s = [HorizontalSlide(photo) for photo in h]
-                vertical_s = [VerticalSlide(*p) for p in zip(v[::2], v[1::2])]
-                slideshow: list[Slide] = list(horizontal_s + vertical_s)
+        solutions: list[Solution] = []
 
-                result.append(Solution(slideshow))
+        for v in permutations(vertical):
+            for h in permutations(horizontal):
+                pairs = zip(v[::2], v[1::2])
+                vertical_slides = [VerticalSlide(*p) for p in pairs]
+                horizontal_slides = [HorizontalSlide(p) for p in h]
+                solutions.extend(
+                    Solution(i)
+                    for i in self._join(horizontal_slides, vertical_slides)
+                )
 
-        return result
+        return solutions
 
 
 class HillClimbing(Solver):
@@ -173,7 +188,7 @@ if __name__ == '__main__':
     from pathlib import Path
     from core.statistics import Analyzer
 
-    path = Path('instances/f.txt')
+    path = Path('instances/b.txt')
 
     instance = SlideshowProblem.load_instance(path)
     statistics = Analyzer.analyze(instance, HillClimbing)
