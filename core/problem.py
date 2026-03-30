@@ -1,5 +1,4 @@
 from __future__ import annotations
-import math
 from pathlib import Path
 from enum import Enum
 from dataclasses import asdict, dataclass
@@ -152,7 +151,8 @@ class Solution:
             if isinstance(slide, VerticalSlide)
         ]
 
-        # The result of get_score is also cached to prevent further calculations.
+        # The result of get_score is also cached to prevent further
+        # calculations.
         if score is None:
             self.score = self.complete_score()
         else:
@@ -168,7 +168,11 @@ class Solution:
 
         tags = [slide.tags() for slide in self.slideshow]
         for a, b in zip(tags, tags[1:]):
-            result += min(len(a & b), len(a - b), len(b - a))
+            result += min(
+                len(a & b),
+                len(a - b),
+                len(b - a),
+            )
 
         return result
 
@@ -199,28 +203,44 @@ class Solution:
 
         return result
 
-    def neighbor(self):
+    def neighbors(self, n: Optional[int] = None):
         """
-        Creates a random mutation of the original solution.
+        Creates n random neighbors of the original solution or all neighbors if
+        n is None.
+        """
+        if n is None:
+            return self.swap_all_slides() + self.swap_all_vertical()
+        else:
+            both, vertical = len(self.slideshow), len(self.vertical_indices)
+            total = both + vertical
+            part = int(both / total * n)
+
+            return self.swap_n_slides(part) + self.swap_n_vertical(n - part)
+
+    def _generate_pairs(self, n: int, r: int):
+        """
+        Generates n pairs of indices from a range of r elements.
         """
 
-        # The choice between vertical photo swapping and slide swapping is done
-        # at random.
-        if random.random() > 0.5:
-            return self.swap_slides()
-        
-        return self.swap_vertical()
+        pairs: set[tuple[int, int]] = set()
 
-    def swap_slides(self):
+        while len(pairs) < n:
+            a = random.randrange(r)
+            b = random.randrange(r)
+            if a != b:
+                if a > b:
+                    a, b = b, a
+                pairs.add((a, b))
+
+        return pairs
+
+    def swap_slides(self, a: int, b: int):
         """
-        Creates a mutation of the original solution by swapping two random
-        slides.
+        Returns a new solution by swapping the slides at indices a and b.
         """
 
         result = self.slideshow.copy()
 
-        a = math.floor(random.random() * len(result))
-        b = math.floor(random.random() * len(result))
         result[a], result[b] = result[b], result[a]
 
         score = (
@@ -233,16 +253,32 @@ class Solution:
 
         return Solution(result, score)
 
-    def swap_vertical(self):
+    def swap_all_slides(self):
         """
-        Creates a mutation of the original solution by swapping two vertical
+        Creates all mutations of the original solution by swapping two slides.
+        """
+        return [
+            self.swap_slides(i, j)
+            for i in range(len(self.slideshow))
+            for j in range(i + 1, len(self.slideshow))
+        ]
+
+    def swap_n_slides(self, n: int):
+        """
+        Creates n mutations of the original solution by swapping two random
         slides.
         """
 
+        pairs = self._generate_pairs(n, len(self.slideshow))
+        return [self.swap_slides(*p) for p in pairs]
+
+    def swap_vertical(self, a: int, b: int):
+        """
+        Returns a new solution by swapping the slides at vertical indices a and
+        b.
+        """
         result = self.slideshow.copy()
 
-        a = math.floor(random.random() * len(self.vertical_indices))
-        b = math.floor(random.random() * len(self.vertical_indices))
         left = self.slideshow[self.vertical_indices[a]]
         right = self.slideshow[self.vertical_indices[b]]
 
@@ -252,7 +288,36 @@ class Solution:
         result[self.vertical_indices[a]] = VerticalSlide(left.left, right.right)
         result[self.vertical_indices[b]] = VerticalSlide(right.left, left.right)
 
-        return Solution(result)
+        score = (
+            self.score
+            - self.score_slide(self.slideshow, self.vertical_indices[a])
+            - self.score_slide(self.slideshow, self.vertical_indices[b])
+            + self.score_slide(result, self.vertical_indices[a])
+            + self.score_slide(result, self.vertical_indices[b])
+        )
+
+        return Solution(result, score)
+
+    def swap_all_vertical(self):
+        """
+        Creates all mutations of the original solution by swapping two vertical
+        slides.
+        """
+        vertical_len = len(self.vertical_indices)
+        return [
+            self.swap_vertical(i, j)
+            for i in range(vertical_len)
+            for j in range(i + 1, vertical_len)
+        ]
+
+    def swap_n_vertical(self, n: int):
+        """
+        Creates n mutations of the original solution by swapping two vertical
+        slides.
+        """
+
+        pairs = self._generate_pairs(n, len(self.vertical_indices))
+        return [self.swap_vertical(*p) for p in pairs]
 
     @staticmethod
     def random(instance: Instance):
@@ -283,6 +348,10 @@ class Solution:
         return Solution(slideshow)
 
     def json(self) -> dict[str, Any]:
+        """
+        Returns the json representation of a solution.
+        """
+
         return {
             'score': self.score,
             'slideshow': [slide.json() for slide in self.slideshow],

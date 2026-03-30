@@ -74,7 +74,7 @@ class BruteForce(Solver):
     def solve(self):
         solutions = self.generate()
         best = max(solutions, key=lambda solution: solution.score)
-        
+
         return best, solutions
 
     def generate(self):
@@ -97,13 +97,10 @@ class BruteForce(Solver):
         result: list[Solution] = []
         for h in permutations(horizontal):
             for v in permutations(vertical):
-                horizontal_slides = [HorizontalSlide(photo) for photo in h]
-                vertical_slides = [
-                    VerticalSlide(a, b) for a, b in zip(v[::2], v[1::2])
-                ]
-                slideshow: list[Slide] = list(
-                    horizontal_slides + vertical_slides
-                )
+                horizontal_s = [HorizontalSlide(photo) for photo in h]
+                vertical_s = [VerticalSlide(*p) for p in zip(v[::2], v[1::2])]
+                slideshow: list[Slide] = list(horizontal_s + vertical_s)
+
                 result.append(Solution(slideshow))
 
         return result
@@ -114,9 +111,28 @@ class HillClimbing(Solver):
     Hill-climbing approach to the slideshow problem.
     """
 
-    NEIGHBORS_GENERATED = 20
+    def __init__(self, instance: Instance, random_restarts: int = 5):
+        super().__init__(instance)
+        instance_size = len(self.instance.photos)
+        self.neighbors_generated = None if instance_size <= 100 else 20
+        self.random_restarts = random_restarts
 
     def solve(self):
+        best, solutions = self.solve_single()
+        for _ in range(self.random_restarts - 1):
+            solution, trail = self.solve_single()
+            solutions.append(Solution([], 0))
+            solutions.extend(trail)
+            if solution.score > best.score:
+                best = solution
+
+        return best, solutions
+
+    def solve_single(self):
+        """
+        Executes one run of the random restart Hill-climbing algorithm.
+        """
+
         best = Solution.random(self.instance)
         solutions = [best]
 
@@ -124,25 +140,13 @@ class HillClimbing(Solver):
         while changed:
             changed = False
 
-            neighbors = [
-                best.neighbor() for _ in range(self.NEIGHBORS_GENERATED)
-            ]
+            neighbors = best.neighbors(self.neighbors_generated)
             for neighbor in neighbors:
                 if neighbor.score > best.score:
                     best = neighbor
                     changed = True
 
             solutions.append(best)
-
-        for slide in best.slideshow:
-            if isinstance(slide, HorizontalSlide):
-                print('horizontal')
-                print(slide.photo.id)
-            else:
-                assert isinstance(slide, VerticalSlide)
-                print('vertical')
-                print(slide.left.id)
-                print(slide.right.id)
 
         return best, solutions
 
@@ -167,11 +171,11 @@ class Genetic(Solver):
 
 if __name__ == '__main__':
     from pathlib import Path
+    from core.statistics import Analyzer
 
-    path = Path('instances/e.txt')
+    path = Path('instances/f.txt')
 
-    problem = SlideshowProblem.load_instance(path)
-    solver = HillClimbing(problem)
+    instance = SlideshowProblem.load_instance(path)
+    statistics = Analyzer.analyze(instance, HillClimbing)
 
-    s, ls = solver.solve()
-    print(s)
+    print(f'Time: {statistics.time:.2f} s\nScore: {statistics.solution.score}')
