@@ -9,7 +9,7 @@ trap cleanup SIGINT
 source .venv/bin/activate
 
 # Start the backend
-python3 -u -m backend.backend > backend.log 2>&1 &
+python3 -u -m backend.backend > backend/backend.log 2>&1 &
 BACKEND_PID=$!
 
 # Start the frontend

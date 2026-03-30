@@ -11,7 +11,7 @@ class Analyzer:
     """
 
     @staticmethod
-    def analyze(instance: Instance, solver_type: type[Solver]) -> Statistics:
+    def analyze(instance: Instance, solver_type: type[Solver]):
         """
         Generates statistics by running the solver until a final solution is
         reached.
@@ -29,7 +29,7 @@ class Analyzer:
             solver_type.name(),
             delta,
             best_solution,
-            evolution
+            evolution,
         )
 
 
@@ -48,6 +48,6 @@ class Statistics:
 
     def json(self):
         data = asdict(self)
-        data["solution"] = self.solution.json()
-        data["evolution"] = [s.json() for s in self.evolution]
+        data['solution'] = self.solution.json()
+        data['evolution'] = [s.json() for s in self.evolution]
         return data

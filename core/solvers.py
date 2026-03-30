@@ -1,5 +1,13 @@
 from abc import ABC, abstractmethod
-from core.problem import Instance, SlideshowProblem, Solution, Orientation, Slide, HorizonontalSlide, VerticalSlide
+from core.problem import (
+    Instance,
+    SlideshowProblem,
+    Solution,
+    Orientation,
+    Slide,
+    HorizontalSlide,
+    VerticalSlide,
+)
 from itertools import permutations
 
 
@@ -8,7 +16,7 @@ class Solver(ABC):
     Represents a strategy for solving a problem.
     """
 
-    _registry: dict[str, type["Solver"]] = {}
+    _registry: dict[str, type['Solver']] = {}
 
     def __init__(self, instance: Instance):
         self.instance = instance
@@ -16,28 +24,42 @@ class Solver(ABC):
     @abstractmethod
     def solve(self) -> tuple[Solution, list[Solution]]:
         """
-        Executes the strategy and returns the best solution and the list of solutions that lead to it.
+        Executes the strategy and returns the best solution and the list of
+        solutions that lead to it.
         """
+
         pass
 
     def __init_subclass__(cls, **kwargs: object):
+        """
+        Adds the solver instatiation's name to the registry.
+        """
+
         super().__init_subclass__(**kwargs)
         cls._registry[cls.__name__] = cls
 
     @classmethod
     def algorithms(cls):
+        """
+        Return the strategies available.
+        """
+
         return list(cls._registry.keys())
 
     @classmethod
     def name(cls):
-        """Return a name for this solver."""
+        """
+        Return a name for this solver.
+        """
+
         return cls.__name__
 
     @classmethod
-    def get_solver(cls, name: str) -> type["Solver"]:
+    def get_solver(cls, name: str):
         """
-        Returns a Solver from a name string (lowercase name of solver, no whitespace).
+        Returns a Solver from a name string.
         """
+
         try:
             return cls._registry[name]
         except KeyError:
@@ -46,40 +68,42 @@ class Solver(ABC):
 
 class BruteForce(Solver):
     """
-    Brute-force approach to the slideshow problem
+    Brute-force approach to the slideshow problem.
     """
 
     def solve(self):
         solutions = self.generate()
-        best = max(solutions, key = lambda solution: solution.score)
-
-        for slide in best.slideshow:
-            if isinstance(slide, HorizonontalSlide):
-                print('horizontal')
-                print(slide.photo.id)
-            else:
-                assert isinstance(slide, VerticalSlide)
-                print('vertical')
-                print(slide.left.id)
-                print(slide.right.id)
-
+        best = max(solutions, key=lambda solution: solution.score)
+        
         return best, solutions
 
     def generate(self):
         """
-        Create all possible slideshows, ensuring that vertical photos are
-        paired together.
+        Create all possible slideshows, ensuring that vertical photos are paired
+        together.
         """
 
-        horizontal = [photo for photo in self.instance.photos if photo.orientation == Orientation.HORIZONTAL]
-        vertical = [photo for photo in self.instance.photos if photo.orientation == Orientation.VERTICAL]
+        horizontal = [
+            photo
+            for photo in self.instance.photos
+            if photo.orientation == Orientation.HORIZONTAL
+        ]
+        vertical = [
+            photo
+            for photo in self.instance.photos
+            if photo.orientation == Orientation.VERTICAL
+        ]
 
         result: list[Solution] = []
         for h in permutations(horizontal):
             for v in permutations(vertical):
-                horizontal_slides = [HorizonontalSlide(photo) for photo in h]
-                vertical_slides = [VerticalSlide(a, b) for a, b in zip(v[::2], v[1::2])]
-                slideshow: list[Slide] = list(horizontal_slides + vertical_slides)
+                horizontal_slides = [HorizontalSlide(photo) for photo in h]
+                vertical_slides = [
+                    VerticalSlide(a, b) for a, b in zip(v[::2], v[1::2])
+                ]
+                slideshow: list[Slide] = list(
+                    horizontal_slides + vertical_slides
+                )
                 result.append(Solution(slideshow))
 
         return result
@@ -100,7 +124,9 @@ class HillClimbing(Solver):
         while changed:
             changed = False
 
-            neighbors = [best.neighbor() for _ in range(self.NEIGHBORS_GENERATED)]
+            neighbors = [
+                best.neighbor() for _ in range(self.NEIGHBORS_GENERATED)
+            ]
             for neighbor in neighbors:
                 if neighbor.score > best.score:
                     best = neighbor
@@ -109,7 +135,7 @@ class HillClimbing(Solver):
             solutions.append(best)
 
         for slide in best.slideshow:
-            if isinstance(slide, HorizonontalSlide):
+            if isinstance(slide, HorizontalSlide):
                 print('horizontal')
                 print(slide.photo.id)
             else:
@@ -127,9 +153,7 @@ class SimulatedAnnealing(Solver):
     """
 
     def solve(self):
-        return Solution(0, Slideshow([]), self.instance), [
-            Solution(0, Slideshow([]), self.instance)
-        ]
+        return Solution([], 0), [Solution([], 0)]
 
 
 class Genetic(Solver):
@@ -138,15 +162,13 @@ class Genetic(Solver):
     """
 
     def solve(self):
-        return Solution(0, Slideshow([]), self.instance), [
-            Solution(0, Slideshow([]), self.instance)
-        ]
+        return Solution([], 0), [Solution([], 0)]
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     from pathlib import Path
 
-    path = Path("instances/e.txt")
+    path = Path('instances/e.txt')
 
     problem = SlideshowProblem.load_instance(path)
     solver = HillClimbing(problem)
