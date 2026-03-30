@@ -76,8 +76,7 @@ async function draw() {
         runScore.innerText = state.statistics.solution.score;
         runTime.innerText = state.statistics.time;
 
-        let data = state.statistics.evolution.map((solution) => solution.score);
-        createLineChart(state.statistics.time, data);
+        createLineChart(state.statistics.time, state.statistics.evolution);
     }
 }
 
