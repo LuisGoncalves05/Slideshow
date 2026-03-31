@@ -184,23 +184,22 @@ class Solution:
 
         result = 0
 
+        a: set[str] = set()
+        b: set[str] = set()
+
         if index > 0:
             a = slideshow[index - 1].tags()
             b = slideshow[index].tags()
-            result += min(
-                len(a & b),
-                len(a - b),
-                len(b - a),
-            )
 
         if index < len(slideshow) - 1:
             a = slideshow[index].tags()
             b = slideshow[index + 1].tags()
-            result += min(
-                len(a & b),
-                len(a - b),
-                len(b - a),
-            )
+
+        result += min(
+            len(a & b),
+            len(a - b),
+            len(b - a)
+        )
 
         return result
 
