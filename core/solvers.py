@@ -138,6 +138,7 @@ class HillClimbing(Solver):
         best, scores = self.solve_single()
         for _ in range(self.random_restarts - 1):
             solution, trail = self.solve_single()
+            scores.append(0)
             scores.extend(trail)
             if solution.score > best.score:
                 best = solution
