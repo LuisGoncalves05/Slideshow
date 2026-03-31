@@ -42,6 +42,10 @@ class SlideshowProblem:
 
 
 class Orientation(Enum):
+    """
+    Represents a photo's orientation.
+    """
+    
     HORIZONTAL = 'H'
     VERTICAL = 'V'
 
@@ -211,12 +215,16 @@ class Solution:
         """
         if n is None:
             return self.swap_all_slides() + self.swap_all_vertical()
-        else:
-            both, vertical = len(self.slideshow), len(self.vertical_indices)
-            total = both + vertical
-            part = int(both / total * n)
+        
+        both, vertical = len(self.slideshow), len(self.vertical_indices)
+        total = both + vertical
 
-            return self.swap_n_slides(part) + self.swap_n_vertical(n - part)
+        # to ensure a fair distribution of the use of the two neighbor
+        # functions, we calculate the amount of slides that can be swapped using
+        # swap slide and swap vertical and pick the number of neighbors
+        # according to each proportion
+        part = int(both / total * n)
+        return self.swap_n_slides(part) + self.swap_n_vertical(n - part)
 
     def _generate_pairs(self, n: int, r: int):
         """
@@ -258,6 +266,7 @@ class Solution:
         """
         Creates all mutations of the original solution by swapping two slides.
         """
+
         return [
             self.swap_slides(i, j)
             for i in range(len(self.slideshow))
@@ -278,6 +287,7 @@ class Solution:
         Returns a new solution by swapping the slides at vertical indices a and
         b.
         """
+
         slideshow = self.slideshow
         result = slideshow.copy()
 
@@ -299,7 +309,7 @@ class Solution:
         new = score(result, slideshow_a) + score(result, slideshow_b)
 
         if abs(slideshow_a - slideshow_b) == 1:
-            # subtract the overlapping transition
+            # subtract the overlapping transition in both old and new
             old -= min(
                 len(left.tags() & right.tags()),
                 len(left.tags() - right.tags()),
@@ -320,6 +330,7 @@ class Solution:
         Creates all mutations of the original solution by swapping two vertical
         slides.
         """
+
         vertical_len = len(self.vertical_indices)
         return [
             self.swap_vertical(i, j)
