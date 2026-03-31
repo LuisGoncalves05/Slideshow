@@ -1,15 +1,14 @@
 from abc import ABC, abstractmethod
-from itertools import permutations
 from typing import Any, Generator
-
 from core.problem import (
-    HorizontalSlide,
     Instance,
-    Orientation,
     SlideshowProblem,
     Solution,
+    Orientation,
+    HorizontalSlide,
     VerticalSlide,
 )
+from itertools import permutations
 
 
 class Solver(ABC):
@@ -17,7 +16,7 @@ class Solver(ABC):
     Represents a strategy for solving a problem.
     """
 
-    _registry: dict[str, type["Solver"]] = {}
+    _registry: dict[str, type['Solver']] = {}
 
     def __init__(self, instance: Instance):
         self.instance = instance
@@ -115,7 +114,8 @@ class BruteForce(Solver):
                 vertical_slides = [VerticalSlide(*p) for p in pairs]
                 horizontal_slides = [HorizontalSlide(p) for p in h]
                 solutions.extend(
-                    Solution(i) for i in self._join(horizontal_slides, vertical_slides)
+                    Solution(i)
+                    for i in self._join(horizontal_slides, vertical_slides)
                 )
 
         return solutions
@@ -184,14 +184,13 @@ class Genetic(Solver):
         return Solution([], 0), [Solution([], 0)]
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     from pathlib import Path
-
     from core.statistics import Analyzer
 
-    path = Path("instances/b.txt")
+    path = Path('instances/b.txt')
 
     instance = SlideshowProblem.load_instance(path)
     statistics = Analyzer.analyze(instance, HillClimbing)
 
-    print(f"Time: {statistics.time:.2f} s\nScore: {statistics.solution.score}")
+    print(f'Time: {statistics.time:.2f} s\nScore: {statistics.solution.score}')
