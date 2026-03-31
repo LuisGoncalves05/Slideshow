@@ -1,7 +1,16 @@
-from abc import ABC, abstractmethod
-from core.problem import Instance, SlideshowProblem, Solution, Orientation, Slide, HorizonontalSlide, VerticalSlide, Photo
-from itertools import permutations
 import random
+from abc import ABC, abstractmethod
+from itertools import permutations
+from typing import Any, Generator
+
+from core.problem import (
+    HorizontalSlide,
+    Instance,
+    Orientation,
+    SlideshowProblem,
+    Solution,
+    VerticalSlide,
+)
 
 
 class Solver(ABC):
@@ -17,28 +26,42 @@ class Solver(ABC):
     @abstractmethod
     def solve(self) -> tuple[Solution, list[int]]:
         """
-        Executes the strategy and returns the best solution and the list of solutions that lead to it.
+        Executes the strategy and returns the best solution and the list of
+        solutions that lead to it.
         """
+
         pass
 
     def __init_subclass__(cls, **kwargs: object):
+        """
+        Adds the solver instatiation's name to the registry.
+        """
+
         super().__init_subclass__(**kwargs)
         cls._registry[cls.__name__] = cls
 
     @classmethod
     def algorithms(cls):
+        """
+        Return the strategies available.
+        """
+
         return list(cls._registry.keys())
 
     @classmethod
     def name(cls):
-        """Return a name for this solver."""
+        """
+        Return a name for this solver.
+        """
+
         return cls.__name__
 
     @classmethod
-    def get_solver(cls, name: str) -> type["Solver"]:
+    def get_solver(cls, name: str):
         """
-        Returns a Solver from a name string (lowercase name of solver, no whitespace).
+        Returns a Solver from a name string.
         """
+
         try:
             return cls._registry[name]
         except KeyError:
@@ -47,44 +70,57 @@ class Solver(ABC):
 
 class BruteForce(Solver):
     """
-    Brute-force approach to the slideshow problem
+    Brute-force approach to the slideshow problem.
     """
 
     def solve(self):
         solutions = self.generate()
-        best = max(solutions, key = lambda solution: solution.score)
+        best = max(solutions, key=lambda solution: solution.score)
         scores = [solution.score for solution in solutions]
         return best, scores
 
+    @staticmethod
+    def _join(a: list[Any], b: list[Any]) -> Generator[Any, Any, Any]:
+        if not a:
+            yield b
+        elif not b:
+            yield a
+        else:
+            for rest in BruteForce._join(a[1:], b):
+                yield [a[0], *rest]
+
+            for rest in BruteForce._join(a, b[1:]):
+                yield [b[0], *rest]
+
     def generate(self):
         """
-        Create all possible slideshows, ensuring that vertical photos are
-        paired together.
+        Create all possible slideshows, ensuring that vertical photos are paired
+        together.
         """
 
-        horizontal = [photo for photo in self.instance.photos if photo.orientation == Orientation.HORIZONTAL]
-        vertical = [photo for photo in self.instance.photos if photo.orientation == Orientation.VERTICAL]
+        horizontal = [
+            photo
+            for photo in self.instance.photos
+            if photo.orientation == Orientation.HORIZONTAL
+        ]
+        vertical = [
+            photo
+            for photo in self.instance.photos
+            if photo.orientation == Orientation.VERTICAL
+        ]
 
-        result: list[Solution] = []
-        for v in self.generate_pairings(vertical):
-            horizontal_slides = [HorizonontalSlide(photo) for photo in horizontal]
-            vertical_slides = [VerticalSlide(a, b) for a, b in zip(v[::2], v[1::2])]
-            slideshow: list[Slide] = list(horizontal_slides + vertical_slides)
-            for s in permutations(slideshow):
-                result.append(Solution(list(s)))
+        solutions: list[Solution] = []
 
-        return result
+        for v in permutations(vertical):
+            for h in permutations(horizontal):
+                pairs = zip(v[::2], v[1::2])
+                vertical_slides = [VerticalSlide(*p) for p in pairs]
+                horizontal_slides = [HorizontalSlide(p) for p in h]
+                solutions.extend(
+                    Solution(i) for i in self._join(horizontal_slides, vertical_slides)
+                )
 
-    def generate_pairings(self, vertical: list[Photo]) -> list[list[Photo]]:
-        if vertical == []: return [[]]
-
-        result: list[list[Photo]] = []
-        for i in range(1, len(vertical)):
-            a, b = vertical[0], vertical[i]
-            for rest in self.generate_pairings(vertical[1:i] + vertical[i + 1:]):
-                result.append([a, b] + rest)
-
-        return result
+        return solutions
 
 
 class HillClimbing(Solver):
@@ -92,9 +128,27 @@ class HillClimbing(Solver):
     Hill-climbing approach to the slideshow problem.
     """
 
-    NEIGHBORS_GENERATED = 20
+    def __init__(self, instance: Instance, random_restarts: int = 5):
+        super().__init__(instance)
+        instance_size = len(self.instance.photos)
+        self.neighbors_generated = None if instance_size <= 100 else 20
+        self.random_restarts = random_restarts
 
     def solve(self):
+        best, scores = self.solve_single()
+        for _ in range(self.random_restarts - 1):
+            solution, trail = self.solve_single()
+            scores.extend(trail)
+            if solution.score > best.score:
+                best = solution
+
+        return best, scores
+
+    def solve_single(self):
+        """
+        Executes one run of the random restart Hill-climbing algorithm.
+        """
+
         best = Solution.random(self.instance)
         scores = [best.score]
 
@@ -102,23 +156,13 @@ class HillClimbing(Solver):
         while changed:
             changed = False
 
-            neighbors = [best.neighbor() for _ in range(self.NEIGHBORS_GENERATED)]
+            neighbors = best.neighbors(self.neighbors_generated)
             for neighbor in neighbors:
                 if neighbor.score > best.score:
                     best = neighbor
                     changed = True
 
             scores.append(best.score)
-
-        for slide in best.slideshow:
-            if isinstance(slide, HorizonontalSlide):
-                print('horizontal')
-                print(slide.photo.id)
-            else:
-                assert isinstance(slide, VerticalSlide)
-                print('vertical')
-                print(slide.left.id)
-                print(slide.right.id)
 
         return best, scores
 
@@ -129,9 +173,7 @@ class SimulatedAnnealing(Solver):
     """
 
     def solve(self):
-        return Solution(0, Slideshow([]), self.instance), [
-            Solution(0, Slideshow([]), self.instance)
-        ]
+        return Solution([], 0), [0]
 
 
 class Genetic(Solver):
@@ -143,24 +185,29 @@ class Genetic(Solver):
     PLATEAU_LIMIT = 30
 
     def solve(self):
-        population = [Solution.random(self.instance) for _ in range(self.POPULATION_SIZE)]
+        population = [
+            Solution.random(self.instance) for _ in range(self.POPULATION_SIZE)
+        ]
 
         best = population[0]
         scores = [best.score]
         iterations_without_improvement = 0
 
         while iterations_without_improvement < self.PLATEAU_LIMIT:
+            print("iteration")
             iterations_without_improvement += 1
 
             offspring: list[Solution] = []
             for i in range(0, self.POPULATION_SIZE, 2):
                 a, b = population[i].crossover(population[i + 1])
-                a = a.neighbor()
-                b = b.neighbor()
-                offspring.extend([a, b])
+                print("here")
+                offspring.extend([a, b] + a.neighbors(1) + b.neighbors(1))
+                print("ended")
 
-            population = self.roulette_select(population + offspring, self.POPULATION_SIZE)
-            candidate = max(population, key = lambda solution: solution.score)
+            population = self.roulette_select(
+                population + offspring, self.POPULATION_SIZE
+            )
+            candidate = max(population, key=lambda solution: solution.score)
 
             if best.score < candidate.score:
                 best = candidate
@@ -175,7 +222,9 @@ class Genetic(Solver):
         scores = [solution.score - minimum + 1 for solution in population]
         total = sum(scores)
         probabilities = [score / total for score in scores]
-        return [self.choose(population, probabilities) for _ in range(self.POPULATION_SIZE)]
+        return [
+            self.choose(population, probabilities) for _ in range(self.POPULATION_SIZE)
+        ]
 
     def choose(self, population: list[Solution], scores: list[float]):
         target = random.random()
@@ -194,10 +243,11 @@ class Genetic(Solver):
 if __name__ == "__main__":
     from pathlib import Path
 
-    path = Path("instances/e.txt")
+    from core.statistics import Analyzer
 
-    problem = SlideshowProblem.load_instance(path)
-    solver = HillClimbing(problem)
+    path = Path("instances/b.txt")
 
-    s, ls = solver.solve()
-    print(s)
+    instance = SlideshowProblem.load_instance(path)
+    statistics = Analyzer.analyze(instance, HillClimbing)
+
+    print(f"Time: {statistics.time:.2f} s\nScore: {statistics.solution.score}")
