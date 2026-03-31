@@ -32,7 +32,9 @@ class SlideshowProblem:
                 photos.append(Photo(i, orientation, tags))
 
             vcount = sum(
-                1 for photo in photos if photo.orientation == Orientation.VERTICAL
+                1
+                for photo in photos
+                if photo.orientation == Orientation.VERTICAL
             )
             if vcount % 2 != 0:
                 raise ValueError(
@@ -150,7 +152,9 @@ class Solution:
         # Although not strictly needed, this prevents iteration of the complete
         # array of slides every time a vertical swap is performed.
         self.vertical_indices = [
-            i for i, slide in enumerate(slideshow) if isinstance(slide, VerticalSlide)
+            i
+            for i, slide in enumerate(slideshow)
+            if isinstance(slide, VerticalSlide)
         ]
 
         # The result of get_score is also cached to prevent further
@@ -348,7 +352,11 @@ class Solution:
             a, b = b, a
 
         first = self.slideshow[0:a] + [None] * (b - a) + self.slideshow[b:]
-        second = [None] * a + self.slideshow[a:b] + [None] * (len(self.slideshow) - b)
+        second = (
+            [None] * a
+            + self.slideshow[a:b]
+            + [None] * (len(self.slideshow) - b)
+        )
 
         first_elements: set[int] = set()
         for slide in first:
@@ -380,7 +388,10 @@ class Solution:
                 i += 1
 
             if isinstance(slide, VerticalSlide):
-                if slide.left.id in first_elements and slide.right.id in first_elements:
+                if (
+                    slide.left.id in first_elements
+                    and slide.right.id in first_elements
+                ):
                     continue
 
                 if (
