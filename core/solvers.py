@@ -181,8 +181,8 @@ class Genetic(Solver):
     Genetic algorithm approach to the slideshow problem.
     """
 
-    POPULATION_SIZE = 10
-    PLATEAU_LIMIT = 30
+    POPULATION_SIZE = 40
+    PLATEAU_LIMIT = 10
 
     def solve(self):
         population = [
@@ -194,15 +194,18 @@ class Genetic(Solver):
         iterations_without_improvement = 0
 
         while iterations_without_improvement < self.PLATEAU_LIMIT:
-            print("iteration")
             iterations_without_improvement += 1
 
             offspring: list[Solution] = []
             for i in range(0, self.POPULATION_SIZE, 2):
                 a, b = population[i].crossover(population[i + 1])
-                print("here")
-                offspring.extend([a, b] + a.neighbors(1) + b.neighbors(1))
-                print("ended")
+                offspring.extend(
+                    [a, b]
+                    + population[i].neighbors(1)
+                    + population[i].neighbors(1)
+                    + a.neighbors(1)
+                    + b.neighbors(1)
+                )
 
             population = self.roulette_select(
                 population + offspring, self.POPULATION_SIZE

@@ -226,7 +226,6 @@ class Solution:
         pairs: set[tuple[int, int]] = set()
 
         while len(pairs) < n:
-            print("What???")
             a = random.randrange(r)
             b = random.randrange(r)
             if a != b:
@@ -272,7 +271,6 @@ class Solution:
         """
 
         pairs = self._generate_pairs(n, len(self.slideshow))
-        print("slides swapped!")
         return [self.swap_slides(*p) for p in pairs]
 
     def swap_vertical(self, a: int, b: int):
@@ -335,9 +333,7 @@ class Solution:
         slides.
         """
 
-        print("swapping vertical", n)
         pairs = self._generate_pairs(n, len(self.vertical_indices))
-        print("vertical swapped!")
         return [self.swap_vertical(*p) for p in pairs]
 
     def crossover(self, other: Solution):
