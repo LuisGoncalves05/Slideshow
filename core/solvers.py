@@ -182,8 +182,8 @@ class Genetic(Solver):
     Genetic algorithm approach to the slideshow problem.
     """
 
-    POPULATION_SIZE = 40
-    PLATEAU_LIMIT = 10
+    POPULATION_SIZE = 10
+    PLATEAU_LIMIT = 20
 
     def solve(self):
         population = [
@@ -200,17 +200,10 @@ class Genetic(Solver):
             offspring: list[Solution] = []
             for i in range(0, self.POPULATION_SIZE, 2):
                 a, b = population[i].crossover(population[i + 1])
-                offspring.extend(
-                    [a, b]
-                    + population[i].neighbors(1)
-                    + population[i].neighbors(1)
-                    + a.neighbors(1)
-                    + b.neighbors(1)
-                )
+                offspring.extend([a, b] + a.neighbors(5) + b.neighbors(5))
 
-            population = self.roulette_select(
-                population + offspring, self.POPULATION_SIZE
-            )
+            population = self.tournament_select(population + offspring, 10)
+
             candidate = max(population, key=lambda solution: solution.score)
 
             if best.score < candidate.score:
@@ -221,7 +214,7 @@ class Genetic(Solver):
 
         return best, scores
 
-    def roulette_select(self, population: list[Solution], n: int):
+    def roulette_select(self, population: list[Solution]):
         minimum = min(solution.score for solution in population)
         scores = [solution.score - minimum + 1 for solution in population]
         total = sum(scores)
@@ -229,6 +222,15 @@ class Genetic(Solver):
         return [
             self.choose(population, probabilities) for _ in range(self.POPULATION_SIZE)
         ]
+
+    def tournament_select(self, population: list[Solution], k: int):
+        result: list[Solution] = []
+
+        for _ in range(self.POPULATION_SIZE):
+            choices = random.sample(population, k)
+            result.append(max(choices, key=lambda solution: solution.score))
+
+        return result
 
     def choose(self, population: list[Solution], scores: list[float]):
         target = random.random()
