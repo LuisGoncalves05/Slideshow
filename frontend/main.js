@@ -74,10 +74,9 @@ async function draw() {
         doneButton.classList.remove('d-none');
         runResultSection.classList.remove('d-none');
         runScore.innerText = state.statistics.solution.score;
-        runTime.innerText = state.statistics.time;
+        runTime.innerText = state.statistics.time.toFixed(2);
 
-        let data = state.statistics.evolution.map((solution) => solution.score);
-        createLineChart(state.statistics.time, data);
+        createLineChart(state.statistics.time, state.statistics.evolution);
     }
 }
 

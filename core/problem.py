@@ -1,12 +1,11 @@
 from __future__ import annotations
 from pathlib import Path
 from enum import Enum
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from pprint import pformat
 import random
-from typing import Any, Generator, NewType, Optional
-
-Slideshow = NewType("Slideshow", list[int])
+from typing import Any, Optional
+from abc import ABC, abstractmethod
 
 
 class SlideshowProblem:
@@ -15,12 +14,12 @@ class SlideshowProblem:
     """
 
     @staticmethod
-    def load_instance(path: Path) -> Instance:
+    def load_instance(path: Path):
         """
-        Loads an instance of the problem from a file
+        Loads an instance of the problem from a file.
         """
 
-        with open(path, "r") as f:
+        with open(path, 'r') as f:
             n = int(f.readline().strip())
             photos: list[Photo] = list()
             for i in range(n):
@@ -28,142 +27,23 @@ class SlideshowProblem:
                 orientation = Orientation(line[0])
                 tags = set(line[2:])
                 photos.append(Photo(i, orientation, tags))
+
+            vcount = sum(
+                1
+                for photo in photos
+                if photo.orientation == Orientation.VERTICAL
+            )
+            if vcount % 2 != 0:
+                raise ValueError(
+                    'Instance of the problem must have an even number of vertical photos.'
+                )
+
             return Instance(photos)
 
-    def save(self, instance: Instance, path: Path, solution: Solution) -> None:
-        slideshow = solution.slideshow
-        photos = instance.photos
-        if len(slideshow) != len(instance.photos):
-            raise ValueError(
-                "The solution must contain the same amount of photos as the instance"
-            )
 
-        slides = 0
-        str = ""
-        i = 0
-        while i < len(slideshow):
-            slides += 1
-
-            ith = slideshow[i]
-            if photos[ith].orientation == Orientation.HORIZONTAL:
-                str += f"{ith}\n"
-                i += 1
-            else:
-                jth = slideshow[i + 1]
-                if photos[jth].orientation != Orientation.VERTICAL:
-                    raise ValueError(
-                        "Vertical photos must be paired together in the slideshow"
-                    )
-                str += f"{ith} {jth}\n"
-                i += 2
-
-        with open(path, "w") as f:
-            f.write(f"{slides}\n{str}")
-
-
-@dataclass
-class Instance:
-    """
-    Represents an instance of the slideshow problem.
-    """
-
-    photos: list[Photo]
-    horizontal: set[int] = field(init=False)
-    vertical: set[int] = field(init=False)
-
-    def __post_init__(self):
-        self.horizontal = set(
-            photo.id
-            for photo in self.photos
-            if photo.orientation == Orientation.HORIZONTAL
-        )
-
-        self.vertical = set(
-            photo.id
-            for photo in self.photos
-            if photo.orientation == Orientation.VERTICAL
-        )
-
-        if len(self.vertical) % 2 != 0:
-            raise ValueError(
-                "Instance of the problem must have an even number of vertical photos."
-            )
-
-    def score(self, slideshow: Slideshow):
-        """
-        Evaluates a given slideshow solution for a given instance, returning a score.
-        """
-        if len(slideshow) != len(self.photos):
-            raise ValueError(
-                "The solution must contain the same amount of photos as the instance"
-            )
-
-        return self.score_part(slideshow)
-
-    def score_part(self, slideshow: Slideshow):
-        """
-        Evaluates a given slideshow partial solution for a given instance, returning a score.
-        """
-        photos = self.photos
-
-        score = 0.0
-        previous_tags: set[str] = set()
-
-        i = 0
-        while i < len(slideshow):
-            ith = slideshow[i]
-            if photos[ith].orientation == Orientation.HORIZONTAL:
-                tags = photos[ith].tags
-                i += 1
-            else:
-                jth = slideshow[i + 1]
-                if photos[jth].orientation != Orientation.VERTICAL:
-                    raise ValueError(
-                        "Vertical photos must be paired together in the slideshow"
-                    )
-                tags = photos[ith].tags.union(photos[jth].tags)
-                i += 2
-
-            if len(previous_tags) == 0:  # first iteration
-                previous_tags = tags
-                continue
-
-            common = len(previous_tags.intersection(tags))
-            only1 = len(previous_tags.difference(tags))
-            only2 = len(tags.difference(previous_tags))
-
-            score += min(common, only1, only2)
-            previous_tags = tags
-
-        return score
-
-    def initial(self) -> Solution:
-        """
-        Creates an initial solution (a valid random permutation of the photos) to the problem.
-        """
-
-        vertical = list(self.vertical)
-        random.shuffle(vertical)
-
-        horizontal = list(self.horizontal)
-        random.shuffle(horizontal)
-
-        vl, hl = int(len(vertical) / 2), len(horizontal)
-        vertical_positions = random.sample(range(hl + vl), vl)
-
-        photos: Slideshow = Slideshow(horizontal.copy())
-        for i, position in enumerate(vertical_positions):
-            photos.insert(position, vertical[i])
-            photos.insert(position + 1, vertical[i + 1])
-
-        score = self.score(photos)
-        return Solution(score, photos, self)
-
-    def to_dict(self) -> list[dict[str, int | str | list[str]]]:
-        return [p.to_dict() for p in self.photos]
-
-    def __str__(self):
-        return pformat(self)
+class Orientation(Enum):
+    HORIZONTAL = 'H'
+    VERTICAL = 'V'
 
 
 @dataclass
@@ -177,153 +57,342 @@ class Photo:
     tags: set[str]
 
     def __str__(self):
+        """
+        Returns the string representation of a photo.
+        """
+
         return pformat(self)
 
-    def to_dict(self):
+    def json(self):
+        """
+        Returns the json representation of a photo.
+        """
+
         data = asdict(self)
-        data["orientation"] = self.orientation.value
-        data["tags"] = list(self.tags)
+        data['orientation'] = self.orientation.value
+        data['tags'] = list(self.tags)
+
         return data
 
 
-class Orientation(Enum):
-    HORIZONTAL = "H"
-    VERTICAL = "V"
+class Slide(ABC):
+    """
+    Represents a slide in the slideshow problem.
+    """
+
+    @abstractmethod
+    def tags(self) -> set[str]:
+        """
+        Returns the tags associated with a slide.
+        """
+
+        pass
+
+    @abstractmethod
+    def json(self) -> dict[str, Any]:
+        """
+        Returns the json representation of a slide.
+        """
+
+        pass
 
 
-@dataclass(order=True)
+@dataclass
+class HorizontalSlide(Slide):
+    """
+    Represents a slide with a single horizontal photo in the slideshow problem.
+    """
+
+    photo: Photo
+
+    def tags(self):
+        return self.photo.tags
+
+    def json(self) -> dict[str, Any]:
+        return {
+            'type': Orientation.HORIZONTAL.value,
+            'photo': self.photo.json(),
+        }
+
+
+@dataclass
+class VerticalSlide(Slide):
+    """
+    Represents a slide with two vertical photos in the slideshow problem.
+    """
+
+    left: Photo
+    right: Photo
+
+    def tags(self):
+        return self.left.tags.union(self.right.tags)
+
+    def json(self) -> dict[str, Any]:
+        return {
+            'type': Orientation.VERTICAL.value,
+            'left': self.left.json(),
+            'right': self.right.json(),
+        }
+
+
 class Solution:
     """
     Represents a solution to an instance of an optimization problem.
     """
 
-    score: float
-    slideshow: Slideshow = field(compare=False)
-    instance: Instance = field(compare=False)
+    def __init__(self, slideshow: list[Slide], score: Optional[int] = None):
+        self.slideshow = slideshow
 
-    def to_dict(self):
-        data = asdict(self)
-        data["instance"] = self.instance.to_dict()
-        return data
+        # Although not strictly needed, this prevents iteration of the complete
+        # array of slides every time a vertical swap is performed.
+        self.vertical_indices = [
+            i
+            for i, slide in enumerate(slideshow)
+            if isinstance(slide, VerticalSlide)
+        ]
 
-    def get_part(self, slideshow: Slideshow, i: int, front: bool) -> Slideshow:
-        """
-        Returns a part of the slideshow that is at index i.
-        i can point at a horizontal photo, returning it.
-        i can point at a vertical photo, to the front or back of a slide.
-        """
-        result = None
-        if i < 0 or i >= len(slideshow):
-            result = []
-        elif slideshow[i] in self.instance.horizontal:
-            result = [slideshow[i]]
-        elif front:
-            result = slideshow[i : i + 2]
+        # The result of get_score is also cached to prevent further
+        # calculations.
+        if score is None:
+            self.score = self.complete_score()
         else:
-            result = slideshow[i - 1 : i + 1]
+            self.score = score
 
-        return Slideshow(result)
-
-    def swap_horizontal_horizontal(
-        self, slideshow: Slideshow, i: int
-    ) -> tuple[Optional[Slideshow], float]:
+    def complete_score(self):
         """
-        Returns a slideshow with the i-1th photo (which is horizontal) swapped with the ith (which is horizontal).
-        """
-        prev, curr = slideshow[i - 1 : i + 1]
-        instance = self.instance
-        horizontal = instance.horizontal
-
-        if prev in horizontal and curr in horizontal:
-            back = self.get_part(slideshow, i - 2, False)
-            front = self.get_part(slideshow, i + 1, True)
-            old_score = instance.score_part(
-                Slideshow(back + [prev, curr] + front)
-            )
-            new_score = instance.score_part(
-                Slideshow(back + [curr, prev] + front)
-            )
-
-            return (
-                Slideshow(slideshow[: i - 1] + [curr, prev] + slideshow[i + 1 :]),
-                new_score - old_score,
-            )
-
-        return None, 0.0
-
-    def swap_vertical_horizontal(
-        self, slideshow: Slideshow, i: int
-    ) -> tuple[Optional[Slideshow], float]:
-        """
-        Returns a slideshow with the i-1th photo (which is vertical) swapped with the ith (which is horizontal).
-        """
-        prev, curr = slideshow[i - 1 : i + 1]
-        instance = self.instance
-
-        if prev in instance.vertical and curr in instance.horizontal:
-            prev_prev = slideshow[i - 2]
-            back = self.get_part(slideshow, i - 3, False)
-            front = self.get_part(slideshow, i + 1, True)
-            old_score = instance.score_part(
-                Slideshow(back + [prev_prev, prev, curr] + front)
-            )
-            new_score = instance.score_part(
-                Slideshow(back + [curr, prev_prev, prev] + front)
-            )
-
-            return (
-                Slideshow(
-                    slideshow[: i - 2] + [curr, prev_prev, prev] + slideshow[i + 1 :]
-                ),
-                new_score - old_score,
-            )
-
-        return None, 0.0
-
-    def swap_horizontal_vertical(
-        self, slideshow: Slideshow, i: int
-    ) -> tuple[Optional[Slideshow], float]:
-        """
-        Returns a slideshow with the i-1th photo (which is horizontal) swapped with the ith (which is vertical).
-        """
-        prev, curr = slideshow[i - 1 : i + 1]
-        instance = self.instance
-
-        if prev in instance.horizontal and curr in instance.vertical:
-            next = slideshow[i + 1]
-            back = self.get_part(slideshow, i - 2, False)
-            front = self.get_part(slideshow, i + 2, True)
-            old_score = instance.score_part(
-                Slideshow(back + [prev, curr, next] + front)
-            )
-            new_score = instance.score_part(
-                Slideshow(back + [curr, next, prev] + front)
-            )
-
-            return (
-                Slideshow(slideshow[: i - 1] + [curr, next, prev] + slideshow[i + 2 :]),
-                new_score - old_score,
-            )
-
-        return None, 0.0
-
-    def neighbors(self) -> Generator[Solution, Any, None]:
-        """
-        Returns the neighbors of a solution.
+        Evaluates a given slideshow solution for a given instance, returning a
+        score.
         """
 
-        slideshow = self.slideshow
-        if (n := len(slideshow)) < 3:
-            raise ValueError(f"No possible neighbors for slideshow with {n} photos.")
+        result = 0
 
-        swaps = (
-            self.swap_horizontal_horizontal,
-            self.swap_vertical_horizontal,
-            self.swap_horizontal_vertical,
+        tags = [slide.tags() for slide in self.slideshow]
+        for a, b in zip(tags, tags[1:]):
+            result += min(
+                len(a & b),
+                len(a - b),
+                len(b - a),
+            )
+
+        return result
+
+    @staticmethod
+    def score_slide(slideshow: list[Slide], index: int):
+        """
+        Scores the transitions associated with a slide.
+        """
+
+        result = 0
+
+        if index > 0:
+            a = slideshow[index - 1].tags()
+            b = slideshow[index].tags()
+            result += min(
+                len(a & b),
+                len(a - b),
+                len(b - a),
+            )
+
+        if index < len(slideshow) - 1:
+            a = slideshow[index].tags()
+            b = slideshow[index + 1].tags()
+            result += min(
+                len(a & b),
+                len(a - b),
+                len(b - a),
+            )
+
+        return result
+
+    def neighbors(self, n: Optional[int] = None):
+        """
+        Creates n random neighbors of the original solution or all neighbors if
+        n is None.
+        """
+        if n is None:
+            return self.swap_all_slides() + self.swap_all_vertical()
+        else:
+            both, vertical = len(self.slideshow), len(self.vertical_indices)
+            total = both + vertical
+            part = int(both / total * n)
+
+            return self.swap_n_slides(part) + self.swap_n_vertical(n - part)
+
+    def _generate_pairs(self, n: int, r: int):
+        """
+        Generates n pairs of indices from a range of r elements.
+        """
+
+        pairs: set[tuple[int, int]] = set()
+
+        while len(pairs) < n:
+            a = random.randrange(r)
+            b = random.randrange(r)
+            if a != b:
+                if a > b:
+                    a, b = b, a
+                pairs.add((a, b))
+
+        return pairs
+
+    def swap_slides(self, a: int, b: int):
+        """
+        Returns a new solution by swapping the slides at indices a and b.
+        """
+
+        result = self.slideshow.copy()
+
+        result[a], result[b] = result[b], result[a]
+
+        score = (
+            self.score
+            - self.score_slide(self.slideshow, a)
+            - self.score_slide(self.slideshow, b)
+            + self.score_slide(result, a)
+            + self.score_slide(result, b)
         )
 
-        for i in range(1, n):
-            for swap in swaps:
-                neighbor, delta = swap(slideshow, i)
-                if neighbor is not None:
-                    yield Solution(self.score + delta, neighbor, self.instance)
+        return Solution(result, score)
+
+    def swap_all_slides(self):
+        """
+        Creates all mutations of the original solution by swapping two slides.
+        """
+        return [
+            self.swap_slides(i, j)
+            for i in range(len(self.slideshow))
+            for j in range(i + 1, len(self.slideshow))
+        ]
+
+    def swap_n_slides(self, n: int):
+        """
+        Creates n mutations of the original solution by swapping two random
+        slides.
+        """
+
+        pairs = self._generate_pairs(n, len(self.slideshow))
+        return [self.swap_slides(*p) for p in pairs]
+
+    def swap_vertical(self, a: int, b: int):
+        """
+        Returns a new solution by swapping the slides at vertical indices a and
+        b.
+        """
+        slideshow = self.slideshow
+        result = slideshow.copy()
+
+        slideshow_a = self.vertical_indices[a]
+        slideshow_b = self.vertical_indices[b]
+        left = self.slideshow[slideshow_a]
+        right = self.slideshow[slideshow_b]
+
+        assert isinstance(left, VerticalSlide)
+        assert isinstance(right, VerticalSlide)
+
+        result[slideshow_a] = VerticalSlide(left.left, right.right)
+        result[slideshow_b] = VerticalSlide(right.left, left.right)
+        left_result = result[slideshow_a]
+        right_result = result[slideshow_b]
+
+        score = self.score_slide
+        old = score(slideshow, slideshow_a) + score(slideshow, slideshow_b)
+        new = score(result, slideshow_a) + score(result, slideshow_b)
+
+        if abs(slideshow_a - slideshow_b) == 1:
+            # subtract the overlapping transition
+            old -= min(
+                len(left.tags() & right.tags()),
+                len(left.tags() - right.tags()),
+                len(right.tags() - left.tags()),
+            )
+            new -= min(
+                len(left_result.tags() & right_result.tags()),
+                len(left_result.tags() - right_result.tags()),
+                len(right_result.tags() - left_result.tags()),
+            )
+
+        score = self.score - old + new
+
+        return Solution(result, score)
+
+    def swap_all_vertical(self):
+        """
+        Creates all mutations of the original solution by swapping two vertical
+        slides.
+        """
+        vertical_len = len(self.vertical_indices)
+        return [
+            self.swap_vertical(i, j)
+            for i in range(vertical_len)
+            for j in range(i + 1, vertical_len)
+        ]
+
+    def swap_n_vertical(self, n: int):
+        """
+        Creates n mutations of the original solution by swapping two vertical
+        slides.
+        """
+
+        pairs = self._generate_pairs(n, len(self.vertical_indices))
+        return [self.swap_vertical(*p) for p in pairs]
+
+    @staticmethod
+    def random(instance: Instance):
+        """
+        Generates a random solution for a given set of photos.
+        """
+
+        horizontal = [
+            photo
+            for photo in instance.photos
+            if photo.orientation == Orientation.HORIZONTAL
+        ]
+        vertical = [
+            photo
+            for photo in instance.photos
+            if photo.orientation == Orientation.VERTICAL
+        ]
+
+        random.shuffle(vertical)
+        horizontal_slides = [HorizontalSlide(photo) for photo in horizontal]
+        vertical_slides = [
+            VerticalSlide(a, b) for a, b in zip(vertical[::2], vertical[1::2])
+        ]
+
+        slideshow: list[Slide] = list(horizontal_slides + vertical_slides)
+        random.shuffle(slideshow)
+
+        return Solution(slideshow)
+
+    def json(self) -> dict[str, Any]:
+        """
+        Returns the json representation of a solution.
+        """
+
+        return {
+            'score': self.score,
+            'slideshow': [slide.json() for slide in self.slideshow],
+        }
+
+
+@dataclass
+class Instance:
+    """
+    Represents an instance of the slideshow problem.
+    """
+
+    photos: list[Photo]
+
+    def __str__(self):
+        """
+        Returns the string representation of an instance.
+        """
+
+        return pformat(self)
+
+    def json(self):
+        """
+        Returns the json representation of an instance.
+        """
+
+        return [photo.json() for photo in self.photos]

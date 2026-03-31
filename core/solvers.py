@@ -1,5 +1,14 @@
 from abc import ABC, abstractmethod
-from core.problem import Instance, Slideshow, SlideshowProblem, Solution
+from typing import Any, Generator
+from core.problem import (
+    Instance,
+    SlideshowProblem,
+    Solution,
+    Orientation,
+    HorizontalSlide,
+    VerticalSlide,
+)
+from itertools import permutations
 
 
 class Solver(ABC):
@@ -7,97 +16,109 @@ class Solver(ABC):
     Represents a strategy for solving a problem.
     """
 
-    _registry: dict[str, type["Solver"]] = {}
+    _registry: dict[str, type['Solver']] = {}
 
     def __init__(self, instance: Instance):
         self.instance = instance
 
+    @abstractmethod
+    def solve(self) -> tuple[Solution, list[Solution]]:
+        """
+        Executes the strategy and returns the best solution and the list of
+        solutions that lead to it.
+        """
+
+        pass
+
     def __init_subclass__(cls, **kwargs: object):
+        """
+        Adds the solver instatiation's name to the registry.
+        """
+
         super().__init_subclass__(**kwargs)
         cls._registry[cls.__name__] = cls
 
     @classmethod
     def algorithms(cls):
+        """
+        Return the strategies available.
+        """
+
         return list(cls._registry.keys())
 
     @classmethod
     def name(cls):
-        """Return a name for this solver."""
+        """
+        Return a name for this solver.
+        """
+
         return cls.__name__
 
     @classmethod
-    def get_solver(cls, name: str) -> type["Solver"]:
+    def get_solver(cls, name: str):
         """
-        Returns a Solver from a name string (lowercase name of solver, no whitespace).
+        Returns a Solver from a name string.
         """
+
         try:
             return cls._registry[name]
         except KeyError:
             raise ValueError(f"Solver name '{name}' is invalid.")
 
-    @abstractmethod
-    def solve(self) -> tuple[Solution, list[Solution]]:
-        """
-        Executes the strategy and returns the best solution and the list of solutions that lead to it.
-        """
-        pass
-
 
 class BruteForce(Solver):
     """
-    Brute-force approach to the slideshow problem
+    Brute-force approach to the slideshow problem.
     """
 
     def solve(self):
-        solutions = [
-            Solution(self.instance.score(order), order, self.instance)
-            for order in self.generate()
+        solutions = self.generate()
+        best = max(solutions, key=lambda solution: solution.score)
+        return best, solutions
+
+    @staticmethod
+    def _join(a: list[Any], b: list[Any]) -> Generator[Any, Any, Any]:
+        if not a:
+            yield b
+        elif not b:
+            yield a
+        else:
+            for rest in BruteForce._join(a[1:], b):
+                yield [a[0], *rest]
+
+            for rest in BruteForce._join(a, b[1:]):
+                yield [b[0], *rest]
+
+    def generate(self):
+        """
+        Create all possible slideshows, ensuring that vertical photos are paired
+        together.
+        """
+
+        horizontal = [
+            photo
+            for photo in self.instance.photos
+            if photo.orientation == Orientation.HORIZONTAL
         ]
-        best_solution = max(solutions)
+        vertical = [
+            photo
+            for photo in self.instance.photos
+            if photo.orientation == Orientation.VERTICAL
+        ]
 
-        return best_solution, solutions
+        solutions: list[Solution] = []
 
-    def generate(self, used: set[int] = set()) -> list[Slideshow]:
-        """
-        Create all possible slideshows, ensuring that vertical photos are
-        paired together.
-        """
+        for v in permutations(vertical):
+            for h in permutations(horizontal):
+                pairs = zip(v[::2], v[1::2])
+                vertical_slides = [VerticalSlide(*p) for p in pairs]
+                horizontal_slides = [HorizontalSlide(p) for p in h]
+                solutions.extend(
+                    Solution(i)
+                    for i in self._join(horizontal_slides, vertical_slides)
+                )
 
-        instance = self.instance
-
-        # If all photos were used, the only possible slideshow is the empty one
-        if len(used) == len(instance.photos):
-            return [Slideshow([])]
-
-        result: list[Slideshow] = []
-
-        # Slideshows that start with a horizontal photo
-        for photo in instance.horizontal:
-            if photo in used:
-                continue
-
-            used.add(photo)
-            for slideshow in self.generate(used):
-                result.append(Slideshow([photo] + slideshow))
-            used.remove(photo)
-
-        # Slideshows that start with two horizontal photos
-        for photo_a in instance.vertical:
-            if photo_a in used:
-                continue
-
-            for photo_b in instance.vertical:
-                if photo_b in used or photo_b == photo_a:
-                    continue
-
-                used.add(photo_a)
-                used.add(photo_b)
-                for slideshow in self.generate(used):
-                    result.append(Slideshow([photo_a, photo_b] + slideshow))
-                used.remove(photo_a)
-                used.remove(photo_b)
-
-        return result
+        return solutions
 
 
 class HillClimbing(Solver):
@@ -105,20 +126,44 @@ class HillClimbing(Solver):
     Hill-climbing approach to the slideshow problem.
     """
 
+    def __init__(self, instance: Instance, random_restarts: int = 5):
+        super().__init__(instance)
+        instance_size = len(self.instance.photos)
+        self.neighbors_generated = None if instance_size <= 100 else 20
+        self.random_restarts = random_restarts
+
     def solve(self):
-        instance = self.instance
-        best_solution = instance.initial()
-        solutions = [best_solution]
+        best, solutions = self.solve_single()
+        for _ in range(self.random_restarts - 1):
+            solution, trail = self.solve_single()
+            solutions.append(Solution([], 0))
+            solutions.extend(trail)
+            if solution.score > best.score:
+                best = solution
 
-        while True:
-            best_neighbor = max(best_solution.neighbors())
-            if best_neighbor <= best_solution:
-                break
+        return best, solutions
 
-            best_solution = best_neighbor
-            solutions.append(best_solution)
+    def solve_single(self):
+        """
+        Executes one run of the random restart Hill-climbing algorithm.
+        """
 
-        return best_solution, solutions
+        best = Solution.random(self.instance)
+        solutions = [best]
+
+        changed = True
+        while changed:
+            changed = False
+
+            neighbors = best.neighbors(self.neighbors_generated)
+            for neighbor in neighbors:
+                if neighbor.score > best.score:
+                    best = neighbor
+                    changed = True
+
+            solutions.append(best)
+
+        return best, solutions
 
 
 class SimulatedAnnealing(Solver):
@@ -127,9 +172,7 @@ class SimulatedAnnealing(Solver):
     """
 
     def solve(self):
-        return Solution(0, Slideshow([]), self.instance), [
-            Solution(0, Slideshow([]), self.instance)
-        ]
+        return Solution([], 0), [Solution([], 0)]
 
 
 class Genetic(Solver):
@@ -138,18 +181,16 @@ class Genetic(Solver):
     """
 
     def solve(self):
-        return Solution(0, Slideshow([]), self.instance), [
-            Solution(0, Slideshow([]), self.instance)
-        ]
+        return Solution([], 0), [Solution([], 0)]
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     from pathlib import Path
+    from core.statistics import Analyzer
 
-    path = Path(f"instances/e.txt")
+    path = Path('instances/b.txt')
 
-    problem = SlideshowProblem.load_instance(path)
-    solver = HillClimbing(problem)
+    instance = SlideshowProblem.load_instance(path)
+    statistics = Analyzer.analyze(instance, HillClimbing)
 
-    s, ls = solver.solve()
-    print(s)
+    print(f'Time: {statistics.time:.2f} s\nScore: {statistics.solution.score}')
