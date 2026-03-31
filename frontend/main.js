@@ -39,7 +39,7 @@ const runResultSection = document.querySelector('#result');
 const runForm = document.querySelector('#options form');
 const formButton = document.querySelector('#options button');
 const loadingSpinner = document.querySelector('#options .spinner-grow');
-const doneButton = document.querySelector('#options button.disabled');
+const doneButton = document.querySelector('#options button:nth-of-type(2)');
 const instanceSelect = document.querySelector('#instance-select');
 const algorithmSelect = document.querySelector('#algorithm-select');
 const runAlgorithm = document.querySelector('#run-algorithm');
@@ -50,24 +50,27 @@ const runEvolution = document.querySelector('#run-evolution');
 
 async function draw() {
     if (state.name == 'options') {
-        let first = true;
-        for (const instance of state.instances) {
-            const option = document.createElement('option');
-            option.value = instance;
-            option.innerText = instance;
-            instanceSelect.appendChild(option);
-        }
-        for (const algorithm of state.algorithms) {
-            const option = document.createElement('option');
-            if (first) {
-                option.selected = true;
-                first = false;
+        if (instanceSelect.options.length === 0 && algorithmSelect.options.length === 0) {
+            for (const instance of state.instances) {
+                const option = document.createElement('option');
+                option.value = instance;
+                option.innerText = instance;
+                instanceSelect.appendChild(option);
             }
-            option.value = algorithm;
-            option.innerText = algorithm;
-            option.classList.add('mt-1');
-            option.classList.add('rounded');
-            algorithmSelect.appendChild(option);
+            
+            let first = true;
+            for (const algorithm of state.algorithms) {
+                const option = document.createElement('option');
+                if (first) {
+                    option.selected = true;
+                    first = false;
+                }
+                option.value = algorithm;
+                option.innerText = algorithm;
+                option.classList.add('mt-1');
+                option.classList.add('rounded');
+                algorithmSelect.appendChild(option);
+            }
         }
     } else if (state.name == 'run-result') {
         loadingSpinner.classList.add('d-none');
@@ -75,8 +78,17 @@ async function draw() {
         runResultSection.classList.remove('d-none');
         runScore.innerText = state.statistics.solution.score;
         runTime.innerText = state.statistics.time.toFixed(2);
+        
+        const chart = createLineChart(state.statistics.time, state.statistics.evolution);
 
-        createLineChart(state.statistics.time, state.statistics.evolution);
+        doneButton.addEventListener('click', function () {
+            state.name = 'options';
+            doneButton.classList.add('d-none');
+            runResultSection.classList.add('d-none');
+            chart.destroy();
+            formButton.classList.remove('d-none');
+            draw();
+        })
     }
 }
 
@@ -119,7 +131,7 @@ function createLineChart(time, values) {
         times.push((time * 1e3).toFixed(4));
     }
 
-    new Chart(canvas, {
+    return new Chart(canvas, {
         type: 'line',
         data: {
             labels: times,
