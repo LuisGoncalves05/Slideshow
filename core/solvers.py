@@ -136,7 +136,10 @@ class HillClimbing(Solver):
         best, solutions = self.solve_single()
         for _ in range(self.random_restarts - 1):
             solution, trail = self.solve_single()
-            solutions.append(Solution([], 0))
+
+            # -1 used as a sentinel to separate different runs of the random restart
+            solutions.append(Solution([], -1))
+
             solutions.extend(trail)
             if solution.score > best.score:
                 best = solution
@@ -149,19 +152,20 @@ class HillClimbing(Solver):
         """
 
         best = Solution.random(self.instance)
-        solutions = [best]
+        solutions: list[Solution] = []
 
-        changed = True
-        while changed:
-            changed = False
-
+        while True:
+            solutions.append(best)
             neighbors = best.neighbors(self.neighbors_generated)
+
+            changed = False
             for neighbor in neighbors:
                 if neighbor.score > best.score:
                     best = neighbor
                     changed = True
 
-            solutions.append(best)
+            if not changed:
+                break
 
         return best, solutions
 

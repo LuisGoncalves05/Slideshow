@@ -1,3 +1,5 @@
+const SENTINEL = -1;
+
 let state = {
     name: 'options'
 };
@@ -29,8 +31,6 @@ async function run(instance, algorithm) {
         statistics: response.statistics
     };
 
-    console.log(response.statistics);
-
     draw();
 }
 
@@ -57,7 +57,7 @@ async function draw() {
                 option.innerText = instance;
                 instanceSelect.appendChild(option);
             }
-            
+
             let first = true;
             for (const algorithm of state.algorithms) {
                 const option = document.createElement('option');
@@ -78,7 +78,7 @@ async function draw() {
         runResultSection.classList.remove('d-none');
         runScore.innerText = state.statistics.solution.score;
         runTime.innerText = state.statistics.time.toFixed(2);
-        
+
         const chart = createLineChart(state.statistics.time, state.statistics.evolution);
 
         doneButton.addEventListener('click', function () {
@@ -109,27 +109,63 @@ runForm.addEventListener('submit', (e) => {
 });
 
 function createLineChart(time, values) {
-    console.log(time, values);
     const canvas = document.querySelector("canvas");
     let length = values.length;
-    let data = values;
+    let data = values
+    let count = 0;
+    for (let i = 0; i < values.length; i++) {
+        if (values[i] === SENTINEL) {
+            values[i] = null;
+            count++;
+        }
+    }
 
     let times = [];
-    let t = 0; let delta = time / values.length * 1e3;
+    let t = 0; let delta = time / (values.length - count) * 1e3;
     for (let i = 0; i < values.length; i++) {
         times.push(t.toFixed(4));
-        t += delta;
+        if (values[i] !== null) {
+            t += delta;
+        }
     }
 
     if (length > 100) {
         // downsample to 100 points for better performance
         const step = Math.ceil(length / 100);
-        const lastIndex = data[-1];
-        data = data.filter((_, i) => i % step === 0);
-        data.push(lastIndex);
-        times = times.filter((_, i) => i % step === 0);
-        times.push((time * 1e3).toFixed(4));
+        const lastIndex = data[data.length - 1];
+
+        const newData = [];
+        const newTimes = [];
+        for (let i = 0; i < data.length - 1; i++) {
+            if (i % step === 0 || data[i] === null) {
+                newData.push(data[i]);
+                newTimes.push(times[i]);
+            }
+        }
+
+        newData.push(lastIndex);
+        newTimes.push((time * 1e3).toFixed(4));
+
+        data = newData
+        times = newTimes
     }
+
+    const points = data.map((v, i) => ({
+        x: times[i],
+        y: v
+    }));
+
+
+    const maxY = Math.max(...points.map(p => p !== null ? p.y : -1));
+    let first = true;
+    const pointColors = points.map(function (p) {
+        if (p.y === maxY && first) {
+            first = false;
+            return 'rgba(157, 127, 212, 0.8)';
+        }
+
+        return 'rgba(75, 192, 192, 0.4)';
+    });
 
     return new Chart(canvas, {
         type: 'line',
@@ -137,7 +173,9 @@ function createLineChart(time, values) {
             labels: times,
             datasets: [{
                 label: 'Score',
-                data: data,
+                data: points,
+                pointBackgroundColor: pointColors,
+                spanGaps: false
             }]
         },
         options: {
@@ -145,6 +183,7 @@ function createLineChart(time, values) {
             maintainAspectRatio: false,
             scales: {
                 x: {
+                    type: 'linear',
                     title: {
                         display: true,
                         text: 'Time (ms)'
