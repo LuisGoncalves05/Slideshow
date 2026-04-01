@@ -133,8 +133,12 @@ class VerticalSlide(Slide):
     left: Photo
     right: Photo
 
+    def __post_init__(self):
+        # Improves performance
+        self._tags = self.left.tags | self.right.tags
+
     def tags(self):
-        return self.left.tags.union(self.right.tags)
+        return self._tags
 
     def json(self) -> dict[str, Any]:
         return {
