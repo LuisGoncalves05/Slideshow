@@ -238,6 +238,9 @@ class Solution:
 
         if n <= 1:
             return set()
+        
+        if n > ((r - 1) * r) / 2:
+            raise ValueError(f'Can\'t generate {n} pairs from {r} elements.')
 
         pairs: set[tuple[int, int]] = set()
 
@@ -397,7 +400,7 @@ class Solution:
                 first[i] = slide
                 i += 1
 
-            if isinstance(slide, VerticalSlide):
+            elif isinstance(slide, VerticalSlide):
                 if (
                     slide.left.id in first_elements
                     and slide.right.id in first_elements

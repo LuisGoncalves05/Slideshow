@@ -192,6 +192,7 @@ class Genetic(Solver):
 
     POPULATION_SIZE = 10
     PLATEAU_LIMIT = 20
+    NEIGHBORS = 5
 
     def solve(self):
         population = [
@@ -208,7 +209,18 @@ class Genetic(Solver):
             offspring: list[Solution] = []
             for i in range(0, self.POPULATION_SIZE, 2):
                 a, b = population[i].crossover(population[i + 1])
-                offspring.extend([a, b] + a.neighbors(5) + b.neighbors(5))
+
+                try:
+                    an = a.neighbors(self.NEIGHBORS)
+                except ValueError:
+                    an = a.neighbors()
+
+                try:
+                    bn = b.neighbors(self.NEIGHBORS)
+                except ValueError:
+                    bn = b.neighbors()
+
+                offspring.extend([a, b] + an + bn)
 
             population = self.tournament_select(population + offspring, 10)
 
@@ -260,7 +272,7 @@ if __name__ == "__main__":
 
     from core.statistics import Analyzer
 
-    path = Path("instances/e.txt")
+    path = Path("instances/f.txt")
 
     instance = SlideshowProblem.load_instance(path)
     statistics = Analyzer.analyze(instance, Genetic)
