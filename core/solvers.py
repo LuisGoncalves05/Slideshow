@@ -260,9 +260,9 @@ if __name__ == "__main__":
 
     from core.statistics import Analyzer
 
-    path = Path("instances/b.txt")
+    path = Path("instances/e.txt")
 
     instance = SlideshowProblem.load_instance(path)
-    statistics = Analyzer.analyze(instance, HillClimbing)
+    statistics = Analyzer.analyze(instance, Genetic)
 
     print(f"Time: {statistics.time:.2f} s\nScore: {statistics.solution.score}")

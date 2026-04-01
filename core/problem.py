@@ -1,12 +1,11 @@
 from __future__ import annotations
-
 import random
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
 from pprint import pformat
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 random.seed(42)
 
@@ -48,7 +47,7 @@ class Orientation(Enum):
     """
     Represents a photo's orientation.
     """
-    
+
     HORIZONTAL = 'H'
     VERTICAL = 'V'
 
@@ -221,14 +220,14 @@ class Solution:
         """
         if n is None:
             return self.swap_all_slides() + self.swap_all_vertical()
-        
+
         both, vertical = len(self.slideshow), len(self.vertical_indices)
         total = both + vertical
 
-        # to ensure a fair distribution of the use of the two neighbor
+        # To ensure a fair distribution of the use of the two neighbor
         # functions, we calculate the amount of slides that can be swapped using
         # swap slide and swap vertical and pick the number of neighbors
-        # according to each proportion
+        # according to each proportion.
         part = int(both / total * n)
         return self.swap_n_slides(part) + self.swap_n_vertical(n - part)
 
@@ -318,7 +317,7 @@ class Solution:
         new = score(result, slideshow_a) + score(result, slideshow_b)
 
         if abs(slideshow_a - slideshow_b) == 1:
-            # subtract the overlapping transition in both old and new
+            # Subtract the overlapping transition in both old and new.
             old -= min(
                 len(left.tags() & right.tags()),
                 len(left.tags() - right.tags()),
@@ -385,8 +384,8 @@ class Solution:
                 second_elements.add(slide.left.id)
                 second_elements.add(slide.right.id)
 
-        i = a  # pointer to position in first array
-        j = 0  # pointer to position in the slideshow
+        i = a  # Pointer to position in first array.
+        j = 0  # Pointer to position in the slideshow.
         waiting: Photo | None = None
         while i < b and j < len(other.slideshow):
             slide = other.slideshow[j]
@@ -423,8 +422,8 @@ class Solution:
                         i += 1
                         waiting = None
 
-        i = 0 if a != 0 else b  # pointer to position in second array
-        j = 0  # pointer to position in the slideshow
+        i = 0 if a != 0 else b  # Pointer to position in second array.
+        j = 0  # Pointer to position in the slideshow.
         waiting = None
         while i < len(first) and j < len(self.slideshow):
             slide = self.slideshow[j]
@@ -464,7 +463,12 @@ class Solution:
             if i == a:
                 i = b
 
-        return Solution(first), Solution(second)  # type: ignore
+        assert all(x is not None for x in first)
+        assert all(x is not None for x in second)
+        first = cast(list[Slide], first)
+        second = cast(list[Slide], second)
+
+        return Solution(first), Solution(second)
 
     @staticmethod
     def random(instance: Instance):
