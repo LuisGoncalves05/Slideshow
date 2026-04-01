@@ -81,6 +81,10 @@ class BruteForce(Solver):
 
     @staticmethod
     def _join(a: list[Any], b: list[Any]) -> Generator[Any, Any, Any]:
+        """
+        Returns all permutations of elements of the lists a and b maintaining
+        the order of elements within the lists.
+        """
         if not a:
             yield b
         elif not b:
@@ -117,7 +121,8 @@ class BruteForce(Solver):
                 vertical_slides = [VerticalSlide(*p) for p in pairs]
                 horizontal_slides = [HorizontalSlide(p) for p in h]
                 solutions.extend(
-                    Solution(i) for i in self._join(horizontal_slides, vertical_slides)
+                    Solution(i)
+                    for i in self._join(horizontal_slides, vertical_slides)
                 )
 
         return solutions
@@ -138,10 +143,10 @@ class HillClimbing(Solver):
         best, scores = self.solve_single()
         for _ in range(self.random_restarts - 1):
             solution, trail = self.solve_single()
-            # -1 used as a sentinel to separate different runs of the random restart
-            solutions.append(Solution([], -1))
-            solutions.extend(trail)
-
+            # Score of -1 is used as a sentinel to separate different runs of
+            # the random restart.
+            scores.append(-1)
+            scores.extend(trail)
             if solution.score > best.score:
                 best = solution
 
@@ -223,7 +228,8 @@ class Genetic(Solver):
         total = sum(scores)
         probabilities = [score / total for score in scores]
         return [
-            self.choose(population, probabilities) for _ in range(self.POPULATION_SIZE)
+            self.choose(population, probabilities)
+            for _ in range(self.POPULATION_SIZE)
         ]
 
     def tournament_select(self, population: list[Solution], k: int):
@@ -245,8 +251,8 @@ class Genetic(Solver):
             total += score
 
         # This should not be reached, but perhaps it will, due to floating point
-        # imprecisions?
-        raise ValueError("sum of all scores is less than the target value")
+        # imprecisions.
+        raise ValueError("Sum of all scores is less than the target value.")
 
 
 if __name__ == "__main__":
