@@ -120,6 +120,9 @@ class HorizontalSlide(Slide):
             "photo": self.photo.json(),
         }
 
+    def __str__(self):
+        return f"{self.photo.id}"
+
 
 @dataclass
 class VerticalSlide(Slide):
@@ -140,7 +143,7 @@ class VerticalSlide(Slide):
             "right": self.right.json(),
         }
 
-    def __str__(self) -> str:
+    def __str__(self):
         return f"{self.left.id} {self.right.id}"
 
 
@@ -170,8 +173,8 @@ class Solution:
     @staticmethod
     def _score_left(slideshow: list[Slide], index: int) -> int:
         """
-        Scores the transition from the previous slide to slideshow[index].
-        Returns 0 if index == 0 (no left neighbor).
+        Scores the transition from slideshow[index -1] to slideshow[index].
+        Returns 0 if no left neighbor.
         """
         if index == 0:
             return 0
@@ -188,8 +191,8 @@ class Solution:
     @staticmethod
     def _score_right(slideshow: list[Slide], index: int) -> int:
         """
-        Scores the transition from slideshow[index] to the next slide.
-        Returns 0 if index == len(slideshow) - 1 (no right neighbor).
+        Scores the transition from slideshow[index] to slideshow[index + 1].
+        Returns 0 if no right neighbor.
         """
         if index >= len(slideshow) - 1:
             return 0
@@ -230,7 +233,9 @@ class Solution:
         score.
         """
 
-        return Solution._score_segment(self.slideshow, 0, len(self.slideshow) - 1)
+        return Solution._score_segment(
+            self.slideshow, 0, len(self.slideshow) - 1
+        )
 
     def neighbors(self, n: Optional[int] = None):
         """

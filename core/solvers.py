@@ -74,7 +74,7 @@ class BruteForce(Solver):
     """
 
     def solve(self):
-        solutions = self.generate()
+        solutions = self._generate()
         best = max(solutions, key=lambda solution: solution.score)
         scores = [solution.score for solution in solutions]
         return best, scores
@@ -96,7 +96,7 @@ class BruteForce(Solver):
             for rest in BruteForce._join(a, b[1:]):
                 yield [b[0], *rest]
 
-    def generate(self):
+    def _generate(self):
         """
         Create all possible slideshows, ensuring that vertical photos are paired
         together.
@@ -140,9 +140,9 @@ class HillClimbing(Solver):
         self.random_restarts = random_restarts
 
     def solve(self):
-        best, scores = self.solve_single()
+        best, scores = self._solve_single()
         for _ in range(self.random_restarts - 1):
-            solution, trail = self.solve_single()
+            solution, trail = self._solve_single()
             # Score of -1 is used as a sentinel to separate different runs of
             # the random restart.
             scores.append(-1)
@@ -152,7 +152,7 @@ class HillClimbing(Solver):
 
         return best, scores
 
-    def solve_single(self):
+    def _solve_single(self):
         """
         Executes one run of the random restart Hill-climbing algorithm.
         """
@@ -222,7 +222,7 @@ class Genetic(Solver):
 
                 offspring.extend([a, b] + an + bn)
 
-            population = self.tournament_select(population + offspring, 10)
+            population = self._tournament_select(population + offspring, 10)
 
             candidate = max(population, key=lambda solution: solution.score)
 
@@ -234,17 +234,17 @@ class Genetic(Solver):
 
         return best, scores
 
-    def roulette_select(self, population: list[Solution]):
+    def _roulette_select(self, population: list[Solution]):
         minimum = min(solution.score for solution in population)
         scores = [solution.score - minimum + 1 for solution in population]
         total = sum(scores)
         probabilities = [score / total for score in scores]
         return [
-            self.choose(population, probabilities)
+            self._choose(population, probabilities)
             for _ in range(self.POPULATION_SIZE)
         ]
 
-    def tournament_select(self, population: list[Solution], k: int):
+    def _tournament_select(self, population: list[Solution], k: int):
         result: list[Solution] = []
 
         for _ in range(self.POPULATION_SIZE):
@@ -253,7 +253,7 @@ class Genetic(Solver):
 
         return result
 
-    def choose(self, population: list[Solution], scores: list[float]):
+    def _choose(self, population: list[Solution], scores: list[float]):
         target = random.random()
         total = 0
 
