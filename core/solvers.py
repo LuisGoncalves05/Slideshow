@@ -192,8 +192,9 @@ class Genetic(Solver):
 
     POPULATION_SIZE = 8
     PLATEAU_LIMIT = 16
-    NEIGHBORS = 4
+    NEIGHBORS = 3
     SAMPLE_SIZE = 5
+    POPULATION_SIZE_DIVISOR = 2
 
     def solve(self):
         population = [
@@ -208,7 +209,7 @@ class Genetic(Solver):
             iterations_without_improvement += 1
 
             offspring: list[Solution] = []
-            for i in range(0, self.POPULATION_SIZE, 2):
+            for i in range(0, self.POPULATION_SIZE, self.POPULATION_SIZE_DIVISOR):
                 a, b = population[i].crossover(population[i + 1])
 
                 try:
@@ -276,9 +277,9 @@ if __name__ == "__main__":
 
     from core.statistics import Analyzer
 
-    path = Path("instances/f.txt")
+    path = Path("instances/h.txt")
 
     instance = SlideshowProblem.load_instance(path)
-    statistics = Analyzer.analyze(instance, Genetic)
+    statistics = Analyzer.analyze(instance, HillClimbing)
 
     print(f"Time: {statistics.time:.2f} s\nScore: {statistics.solution.score}")
