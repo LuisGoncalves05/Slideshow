@@ -193,6 +193,7 @@ class Genetic(Solver):
     POPULATION_SIZE = 8
     PLATEAU_LIMIT = 16
     NEIGHBORS = 4
+    SAMPLE_SIZE = 5
 
     def solve(self):
         population = [
@@ -222,7 +223,10 @@ class Genetic(Solver):
 
                 offspring.extend([a, b] + an + bn)
 
-            population = self._tournament_select(population + offspring, 10)
+            population = self._tournament_select(
+                population + offspring,
+                self.SAMPLE_SIZE,
+            )
 
             candidate = max(population, key=lambda solution: solution.score)
 
@@ -272,7 +276,7 @@ if __name__ == "__main__":
 
     from core.statistics import Analyzer
 
-    path = Path("instances/d.txt")
+    path = Path("instances/f.txt")
 
     instance = SlideshowProblem.load_instance(path)
     statistics = Analyzer.analyze(instance, Genetic)
