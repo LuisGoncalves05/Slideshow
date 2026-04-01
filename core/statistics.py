@@ -1,9 +1,7 @@
 from __future__ import annotations
-
 from dataclasses import dataclass
 from time import time
 from typing import Any
-
 from core.problem import Instance, Solution
 from core.solvers import Solver
 

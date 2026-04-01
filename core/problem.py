@@ -134,7 +134,7 @@ class VerticalSlide(Slide):
     right: Photo
 
     def __post_init__(self):
-        # Improves performance
+        # Improves performance.
         self._tags = self.left.tags | self.right.tags
 
     def tags(self):
