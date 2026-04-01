@@ -2,9 +2,7 @@ import asyncio
 import json
 from pathlib import Path
 from typing import Any
-
 from websockets.asyncio.server import ServerConnection, serve
-
 from core.problem import Instance, SlideshowProblem
 from core.solvers import Solver
 from core.statistics import Analyzer, Statistics
@@ -40,7 +38,9 @@ async def handler(websocket: ServerConnection):
                 raise ValueError(f"Unknown message type: {data['type']}.")
 
         except Exception as e:
-            await websocket.send(json.dumps({"type": "error", "message": str(e)}))
+            await websocket.send(
+                json.dumps({"type": "error", "message": str(e)})
+            )
             raise e
 
 
@@ -58,7 +58,7 @@ def run(arguments: dict[str, Any]) -> tuple[Instance, Statistics]:
     instance_name: str = arguments["instance"]
     algorithm_info: dict[str, Any] = arguments["algorithm"]
     algorithm: str = algorithm_info["name"]
-    # TODO make parameters usable
+    # TODO Make parameters usable.
     # parameters: dict[str, Any] = algorithm_info['parameters']
 
     if instance_name not in instances():
