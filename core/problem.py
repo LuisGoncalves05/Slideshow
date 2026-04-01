@@ -163,55 +163,74 @@ class Solution:
         # The result of get_score is also cached to prevent further
         # calculations.
         if score is None:
-            self.score = self.complete_score()
+            self.score = self._score()
         else:
             self.score = score
 
-    def complete_score(self):
+    @staticmethod
+    def _score_left(slideshow: list[Slide], index: int) -> int:
+        """
+        Scores the transition from the previous slide to slideshow[index].
+        Returns 0 if index == 0 (no left neighbor).
+        """
+        if index == 0:
+            return 0
+
+        a = slideshow[index - 1].tags()
+        b = slideshow[index].tags()
+
+        return min(
+            len(a & b),
+            len(a - b),
+            len(b - a),
+        )
+
+    @staticmethod
+    def _score_right(slideshow: list[Slide], index: int) -> int:
+        """
+        Scores the transition from slideshow[index] to the next slide.
+        Returns 0 if index == len(slideshow) - 1 (no right neighbor).
+        """
+        if index >= len(slideshow) - 1:
+            return 0
+
+        a = slideshow[index].tags()
+        b = slideshow[index + 1].tags()
+
+        return min(
+            len(a & b),
+            len(a - b),
+            len(b - a),
+        )
+
+    @staticmethod
+    def _score_segment(slideshow: list[Slide], start: int, end: int):
+        """
+        Compute score for the new segment [start:end].
+        """
+        delta = 0
+        for i in range(start, end + 1):
+            delta += Solution._score_left(slideshow, i)
+
+        delta += Solution._score_right(slideshow, end)
+
+        return delta
+
+    @staticmethod
+    def _score_slide(slideshow: list[Slide], index: int):
+        """
+        Scores the transitions associated with a slide.
+        """
+
+        return Solution._score_segment(slideshow, index, index)
+
+    def _score(self):
         """
         Evaluates a given slideshow solution for a given instance, returning a
         score.
         """
 
-        result = 0
-
-        tags = [slide.tags() for slide in self.slideshow]
-        for a, b in zip(tags, tags[1:]):
-            result += min(
-                len(a & b),
-                len(a - b),
-                len(b - a),
-            )
-
-        return result
-
-    @staticmethod
-    def score_slide(slideshow: list[Slide], index: int):
-        """
-        Scores the transitions associated with a slide.
-        """
-
-        result = 0
-
-        if index > 0:
-            a = slideshow[index - 1].tags()
-            b = slideshow[index].tags()
-            result += min(
-                len(a & b),
-                len(a - b),
-                len(b - a),
-            )
-
-        if index < len(slideshow) - 1:
-            a = slideshow[index].tags()
-            b = slideshow[index + 1].tags()
-            result += min(
-                len(a & b),
-                len(a - b),
-                len(b - a),
-            )
-
-        return result
+        return Solution._score_segment(self.slideshow, 0, len(self.slideshow) - 1)
 
     def neighbors(self, n: Optional[int] = None):
         """
@@ -238,7 +257,7 @@ class Solution:
 
         if n <= 1:
             return set()
-        
+
         if n > ((r - 1) * r) / 2:
             raise ValueError(f'Can\'t generate {n} pairs from {r} elements.')
 
@@ -265,11 +284,13 @@ class Solution:
 
         score = (
             self.score
-            - self.score_slide(self.slideshow, a)
-            - self.score_slide(self.slideshow, b)
-            + self.score_slide(result, a)
-            + self.score_slide(result, b)
+            - self._score_slide(self.slideshow, a)
+            - self._score_slide(self.slideshow, b)
+            + self._score_slide(result, a)
+            + self._score_slide(result, b)
         )
+
+        assert score == Solution(result).score
 
         return Solution(result, score)
 
@@ -312,27 +333,19 @@ class Solution:
 
         result[slideshow_a] = VerticalSlide(left.left, right.right)
         result[slideshow_b] = VerticalSlide(right.left, left.right)
-        left_result = result[slideshow_a]
-        right_result = result[slideshow_b]
 
-        score = self.score_slide
+        score = self._score_slide
         old = score(slideshow, slideshow_a) + score(slideshow, slideshow_b)
         new = score(result, slideshow_a) + score(result, slideshow_b)
 
         if abs(slideshow_a - slideshow_b) == 1:
             # Subtract the overlapping transition in both old and new.
-            old -= min(
-                len(left.tags() & right.tags()),
-                len(left.tags() - right.tags()),
-                len(right.tags() - left.tags()),
-            )
-            new -= min(
-                len(left_result.tags() & right_result.tags()),
-                len(left_result.tags() - right_result.tags()),
-                len(right_result.tags() - left_result.tags()),
-            )
+            old -= self._score_right(self.slideshow, slideshow_a)
+            new -= self._score_right(result, slideshow_a)
 
         score = self.score - old + new
+
+        assert score == Solution(result).score
 
         return Solution(result, score)
 
@@ -359,8 +372,8 @@ class Solution:
         return [self.swap_vertical(*p) for p in pairs]
 
     def crossover(self, other: Solution):
-        a = random.randint(0, len(self.slideshow))
-        b = random.randint(0, len(self.slideshow))
+        a = random.randrange(len(self.slideshow))
+        b = random.randrange(len(self.slideshow))
         if b < a:
             a, b = b, a
 
@@ -389,7 +402,7 @@ class Solution:
 
         i = a  # Pointer to position in first array.
         j = 0  # Pointer to position in the slideshow.
-        waiting: Photo | None = None
+        waiting: Optional[Photo] = None
         while i < b and j < len(other.slideshow):
             slide = other.slideshow[j]
             j += 1
@@ -471,7 +484,22 @@ class Solution:
         first = cast(list[Slide], first)
         second = cast(list[Slide], second)
 
-        return Solution(first), Solution(second)
+        first_score = (
+            self.score
+            - Solution._score_segment(self.slideshow, a, b)
+            + Solution._score_segment(first, a, b)
+        )
+
+        second_score = (
+            self.score
+            - Solution._score_segment(self.slideshow, a, b)
+            + Solution._score_segment(second, a, b)
+        )
+
+        assert first_score == Solution(first).score
+        assert second_score == Solution(second).score
+
+        return Solution(first, first_score), Solution(second, second_score)
 
     @staticmethod
     def random(instance: Instance):

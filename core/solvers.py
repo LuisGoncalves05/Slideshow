@@ -190,9 +190,9 @@ class Genetic(Solver):
     Genetic algorithm approach to the slideshow problem.
     """
 
-    POPULATION_SIZE = 10
-    PLATEAU_LIMIT = 20
-    NEIGHBORS = 5
+    POPULATION_SIZE = 8
+    PLATEAU_LIMIT = 16
+    NEIGHBORS = 4
 
     def solve(self):
         population = [
@@ -272,7 +272,7 @@ if __name__ == "__main__":
 
     from core.statistics import Analyzer
 
-    path = Path("instances/f.txt")
+    path = Path("instances/d.txt")
 
     instance = SlideshowProblem.load_instance(path)
     statistics = Analyzer.analyze(instance, Genetic)
