@@ -9,6 +9,8 @@ from core.problem import (
     VerticalSlide,
 )
 from itertools import permutations
+import random
+import math
 
 
 class Solver(ABC):
@@ -175,8 +177,44 @@ class SimulatedAnnealing(Solver):
     Simulated annealing approach to the slideshow problem.
     """
 
+    def __init__(self, instance: Instance, initial_temperature: float = 1000.0):
+        super().__init__(instance)
+        instance_size = len(self.instance.photos)
+        self.neighbors_generated = None if instance_size <= 100 else 20
+        self.temperature = initial_temperature
+
     def solve(self):
-        return Solution([], 0), [Solution([], 0)]
+        best = Solution.random(self.instance)
+        solutions: list[Solution] = []
+
+        while True:
+            solutions.append(best)
+            self.temperature = self._cooling_schedule()
+            if (math.isclose(self.temperature, 0.0, abs_tol=1e-3)):
+                break
+            
+            neighbors = best.neighbors(self.neighbors_generated)
+
+            neighbor = random.choice(neighbors)
+            delta = neighbor.score - best.score
+
+            if delta > 0:
+                # a better solution is always accepted
+                best = neighbor
+            else:
+                # worse solution is accepted with a certain probability
+                probability = math.exp(delta / self.temperature)
+                if random.random() < probability:
+                    best = neighbor
+
+        return best, solutions
+    
+    def _cooling_schedule(self) -> float:
+        """
+        Cooling schedule for the simulated annealing algorithm.
+        """
+
+        return self.temperature * 0.99
 
 
 class Genetic(Solver):
@@ -190,11 +228,12 @@ class Genetic(Solver):
 
 if __name__ == '__main__':
     from pathlib import Path
-    from core.statistics import Analyzer
+    from statistics import Analyzer
 
     path = Path('instances/b.txt')
 
     instance = SlideshowProblem.load_instance(path)
-    statistics = Analyzer.analyze(instance, HillClimbing)
+    statistics = Analyzer.analyze(instance, SimulatedAnnealing)
 
     print(f'Time: {statistics.time:.2f} s\nScore: {statistics.solution.score}')
+    print('Evolution:', [s.score for s in statistics.evolution])
