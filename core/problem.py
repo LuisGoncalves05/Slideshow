@@ -48,8 +48,8 @@ class Orientation(Enum):
     Represents a photo's orientation.
     """
 
-    HORIZONTAL = 'H'
-    VERTICAL = 'V'
+    HORIZONTAL = "H"
+    VERTICAL = "V"
 
 
 @dataclass
@@ -215,6 +215,11 @@ class Solution:
         """
         Compute score for the new segment [start:end].
         """
+
+        ls = len(slideshow) - 1
+        if (start < 0 or end < 0 or start > ls or end > ls):
+            return 0
+
         delta = 0
         for i in range(start, end + 1):
             delta += Solution._score_left(slideshow, i)
@@ -268,7 +273,7 @@ class Solution:
             return set()
 
         if n > ((r - 1) * r) / 2:
-            raise ValueError(f'Can\'t generate {n} pairs from {r} elements.')
+            raise ValueError(f"Can't generate {n} pairs from {r} elements.")
 
         pairs: set[tuple[int, int]] = set()
 
@@ -381,17 +386,16 @@ class Solution:
         return [self.swap_vertical(*p) for p in pairs]
 
     def crossover(self, other: Solution):
-        a = random.randrange(len(self.slideshow))
-        b = random.randrange(len(self.slideshow))
+        slideshow = self.slideshow
+        length = len(slideshow)
+
+        a = random.randrange(length + 1)
+        b = random.randrange(length + 1)
         if b < a:
             a, b = b, a
 
-        first = self.slideshow[0:a] + [None] * (b - a) + self.slideshow[b:]
-        second = (
-            [None] * a
-            + self.slideshow[a:b]
-            + [None] * (len(self.slideshow) - b)
-        )
+        first = slideshow[0:a] + [None] * (b - a) + slideshow[b:]
+        second = [None] * a + slideshow[a:b] + [None] * (length - b)
 
         first_elements: set[int] = set()
         for slide in first:
@@ -412,7 +416,7 @@ class Solution:
         i = a  # Pointer to position in first array.
         j = 0  # Pointer to position in the slideshow.
         waiting: Optional[Photo] = None
-        while i < b and j < len(other.slideshow):
+        while i < b and j < length:
             slide = other.slideshow[j]
             j += 1
 
@@ -450,8 +454,8 @@ class Solution:
         i = 0 if a != 0 else b  # Pointer to position in second array.
         j = 0  # Pointer to position in the slideshow.
         waiting = None
-        while i < len(first) and j < len(self.slideshow):
-            slide = self.slideshow[j]
+        while i < length and j < length:
+            slide = other.slideshow[j]
             j += 1
 
             if isinstance(slide, HorizontalSlide):
@@ -495,14 +499,20 @@ class Solution:
 
         first_score = (
             self.score
-            - Solution._score_segment(self.slideshow, a, b)
-            + Solution._score_segment(first, a, b)
+            - Solution._score_segment(slideshow, a, b - 1)
+            + Solution._score_segment(first, a, b - 1)
         )
 
         second_score = (
-            self.score
-            - Solution._score_segment(self.slideshow, a, b)
-            + Solution._score_segment(second, a, b)
+            other.score
+            if a == b
+            else (
+                self.score
+                - Solution._score_segment(slideshow, 0, a - 1)
+                - Solution._score_segment(slideshow, b, length - 1)
+                + Solution._score_segment(second, 0, a - 1)
+                + Solution._score_segment(second, b, length - 1)
+            )
         )
 
         assert first_score == Solution(first).score
