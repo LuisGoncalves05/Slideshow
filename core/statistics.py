@@ -45,12 +45,12 @@ class Statistics:
     algorithm: str
     time: float
     solution: Solution
-    evolution: list[Solution]
+    evolution: list[int]
 
     def json(self) -> dict[str, Any]:
         return {
             "algorithm": self.algorithm,
             "time": self.time,
             "solution": self.solution.json(),
-            "evolution": [s.score for s in self.evolution],
+            "evolution": self.evolution,
         }

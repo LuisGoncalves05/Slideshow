@@ -1,11 +1,13 @@
 from __future__ import annotations
-from pathlib import Path
-from enum import Enum
-from dataclasses import asdict, dataclass
-from pprint import pformat
 import random
-from typing import Any, Optional
 from abc import ABC, abstractmethod
+from dataclasses import asdict, dataclass
+from enum import Enum
+from pathlib import Path
+from pprint import pformat
+from typing import Any, Optional, cast
+
+random.seed(42)
 
 
 class SlideshowProblem:
@@ -19,7 +21,7 @@ class SlideshowProblem:
         Loads an instance of the problem from a file.
         """
 
-        with open(path, 'r') as f:
+        with open(path, "r") as f:
             n = int(f.readline().strip())
             photos: list[Photo] = list()
             for i in range(n):
@@ -35,7 +37,7 @@ class SlideshowProblem:
             )
             if vcount % 2 != 0:
                 raise ValueError(
-                    'Instance of the problem must have an even number of vertical photos.'
+                    "Instance of the problem must have an even number of vertical photos."
                 )
 
             return Instance(photos)
@@ -45,9 +47,9 @@ class Orientation(Enum):
     """
     Represents a photo's orientation.
     """
-    
-    HORIZONTAL = 'H'
-    VERTICAL = 'V'
+
+    HORIZONTAL = "H"
+    VERTICAL = "V"
 
 
 @dataclass
@@ -73,8 +75,8 @@ class Photo:
         """
 
         data = asdict(self)
-        data['orientation'] = self.orientation.value
-        data['tags'] = list(self.tags)
+        data["orientation"] = self.orientation.value
+        data["tags"] = list(self.tags)
 
         return data
 
@@ -114,9 +116,12 @@ class HorizontalSlide(Slide):
 
     def json(self) -> dict[str, Any]:
         return {
-            'type': Orientation.HORIZONTAL.value,
-            'photo': self.photo.json(),
+            "type": Orientation.HORIZONTAL.value,
+            "photo": self.photo.json(),
         }
+
+    def __str__(self):
+        return f"{self.photo.id}"
 
 
 @dataclass
@@ -128,15 +133,22 @@ class VerticalSlide(Slide):
     left: Photo
     right: Photo
 
+    def __post_init__(self):
+        # Improves performance.
+        self._tags = self.left.tags | self.right.tags
+
     def tags(self):
-        return self.left.tags.union(self.right.tags)
+        return self._tags
 
     def json(self) -> dict[str, Any]:
         return {
-            'type': Orientation.VERTICAL.value,
-            'left': self.left.json(),
-            'right': self.right.json(),
+            "type": Orientation.VERTICAL.value,
+            "left": self.left.json(),
+            "right": self.right.json(),
         }
+
+    def __str__(self):
+        return f"{self.left.id} {self.right.id}"
 
 
 class Solution:
@@ -158,55 +170,81 @@ class Solution:
         # The result of get_score is also cached to prevent further
         # calculations.
         if score is None:
-            self.score = self.complete_score()
+            self.score = self._score()
         else:
             self.score = score
 
-    def complete_score(self):
+    @staticmethod
+    def _score_left(slideshow: list[Slide], index: int) -> int:
+        """
+        Scores the transition from slideshow[index -1] to slideshow[index].
+        Returns 0 if no left neighbor.
+        """
+        if index == 0:
+            return 0
+
+        a = slideshow[index - 1].tags()
+        b = slideshow[index].tags()
+
+        return min(
+            len(a & b),
+            len(a - b),
+            len(b - a),
+        )
+
+    @staticmethod
+    def _score_right(slideshow: list[Slide], index: int) -> int:
+        """
+        Scores the transition from slideshow[index] to slideshow[index + 1].
+        Returns 0 if no right neighbor.
+        """
+        if index >= len(slideshow) - 1:
+            return 0
+
+        a = slideshow[index].tags()
+        b = slideshow[index + 1].tags()
+
+        return min(
+            len(a & b),
+            len(a - b),
+            len(b - a),
+        )
+
+    @staticmethod
+    def _score_segment(slideshow: list[Slide], start: int, end: int):
+        """
+        Compute score for the new segment [start:end].
+        """
+
+        ls = len(slideshow) - 1
+        if (start < 0 or end < 0 or start > ls or end > ls):
+            return 0
+
+        delta = 0
+        for i in range(start, end + 1):
+            delta += Solution._score_left(slideshow, i)
+
+        delta += Solution._score_right(slideshow, end)
+
+        return delta
+
+    @staticmethod
+    def _score_slide(slideshow: list[Slide], index: int):
+        """
+        Scores the transitions associated with a slide.
+        """
+
+        return Solution._score_segment(slideshow, index, index)
+
+    def _score(self):
         """
         Evaluates a given slideshow solution for a given instance, returning a
         score.
         """
 
-        result = 0
-
-        tags = [slide.tags() for slide in self.slideshow]
-        for a, b in zip(tags, tags[1:]):
-            result += min(
-                len(a & b),
-                len(a - b),
-                len(b - a),
-            )
-
-        return result
-
-    @staticmethod
-    def score_slide(slideshow: list[Slide], index: int):
-        """
-        Scores the transitions associated with a slide.
-        """
-
-        result = 0
-
-        if index > 0:
-            a = slideshow[index - 1].tags()
-            b = slideshow[index].tags()
-            result += min(
-                len(a & b),
-                len(a - b),
-                len(b - a),
-            )
-
-        if index < len(slideshow) - 1:
-            a = slideshow[index].tags()
-            b = slideshow[index + 1].tags()
-            result += min(
-                len(a & b),
-                len(a - b),
-                len(b - a),
-            )
-
-        return result
+        return Solution._score_segment(
+            self.slideshow, 0, len(self.slideshow) - 1
+        )
 
     def neighbors(self, n: Optional[int] = None):
         """
@@ -215,21 +253,27 @@ class Solution:
         """
         if n is None:
             return self.swap_all_slides() + self.swap_all_vertical()
-        
+
         both, vertical = len(self.slideshow), len(self.vertical_indices)
         total = both + vertical
 
-        # to ensure a fair distribution of the use of the two neighbor
+        # To ensure a fair distribution of the use of the two neighbor
         # functions, we calculate the amount of slides that can be swapped using
         # swap slide and swap vertical and pick the number of neighbors
-        # according to each proportion
+        # according to each proportion.
         part = int(both / total * n)
         return self.swap_n_slides(part) + self.swap_n_vertical(n - part)
 
-    def _generate_pairs(self, n: int, r: int):
+    def _generate_pairs(self, n: int, r: int) -> set[tuple[int, int]]:
         """
         Generates n pairs of indices from a range of r elements.
         """
+
+        if n <= 1:
+            return set()
+
+        if n > ((r - 1) * r) / 2:
+            raise ValueError(f"Can't generate {n} pairs from {r} elements.")
 
         pairs: set[tuple[int, int]] = set()
 
@@ -254,11 +298,13 @@ class Solution:
 
         score = (
             self.score
-            - self.score_slide(self.slideshow, a)
-            - self.score_slide(self.slideshow, b)
-            + self.score_slide(result, a)
-            + self.score_slide(result, b)
+            - self._score_slide(self.slideshow, a)
+            - self._score_slide(self.slideshow, b)
+            + self._score_slide(result, a)
+            + self._score_slide(result, b)
         )
+
+        assert score == Solution(result).score
 
         return Solution(result, score)
 
@@ -301,27 +347,19 @@ class Solution:
 
         result[slideshow_a] = VerticalSlide(left.left, right.right)
         result[slideshow_b] = VerticalSlide(right.left, left.right)
-        left_result = result[slideshow_a]
-        right_result = result[slideshow_b]
 
-        score = self.score_slide
+        score = self._score_slide
         old = score(slideshow, slideshow_a) + score(slideshow, slideshow_b)
         new = score(result, slideshow_a) + score(result, slideshow_b)
 
         if abs(slideshow_a - slideshow_b) == 1:
-            # subtract the overlapping transition in both old and new
-            old -= min(
-                len(left.tags() & right.tags()),
-                len(left.tags() - right.tags()),
-                len(right.tags() - left.tags()),
-            )
-            new -= min(
-                len(left_result.tags() & right_result.tags()),
-                len(left_result.tags() - right_result.tags()),
-                len(right_result.tags() - left_result.tags()),
-            )
+            # Subtract the overlapping transition in both old and new.
+            old -= self._score_right(self.slideshow, slideshow_a)
+            new -= self._score_right(result, slideshow_a)
 
         score = self.score - old + new
+
+        assert score == Solution(result).score
 
         return Solution(result, score)
 
@@ -346,6 +384,141 @@ class Solution:
 
         pairs = self._generate_pairs(n, len(self.vertical_indices))
         return [self.swap_vertical(*p) for p in pairs]
+
+    def crossover(self, other: Solution):
+        slideshow = self.slideshow
+        length = len(slideshow)
+
+        a = random.randrange(length + 1)
+        b = random.randrange(length + 1)
+        if b < a:
+            a, b = b, a
+
+        first = slideshow[0:a] + [None] * (b - a) + slideshow[b:]
+        second = [None] * a + slideshow[a:b] + [None] * (length - b)
+
+        first_elements: set[int] = set()
+        for slide in first:
+            if isinstance(slide, HorizontalSlide):
+                first_elements.add(slide.photo.id)
+            elif isinstance(slide, VerticalSlide):
+                first_elements.add(slide.left.id)
+                first_elements.add(slide.right.id)
+
+        second_elements: set[int] = set()
+        for slide in second:
+            if isinstance(slide, HorizontalSlide):
+                second_elements.add(slide.photo.id)
+            elif isinstance(slide, VerticalSlide):
+                second_elements.add(slide.left.id)
+                second_elements.add(slide.right.id)
+
+        i = a  # Pointer to position in first array.
+        j = 0  # Pointer to position in the slideshow.
+        waiting: Optional[Photo] = None
+        while i < b and j < length:
+            slide = other.slideshow[j]
+            j += 1
+
+            if isinstance(slide, HorizontalSlide):
+                if slide.photo.id in first_elements:
+                    continue
+                first[i] = slide
+                i += 1
+
+            elif isinstance(slide, VerticalSlide):
+                if (
+                    slide.left.id in first_elements
+                    and slide.right.id in first_elements
+                ):
+                    continue
+
+                if (
+                    slide.left.id not in first_elements
+                    and slide.right.id not in first_elements
+                ):
+                    first[i] = slide
+                    i += 1
+                else:
+                    if slide.left.id in first_elements:
+                        considering = slide.right
+                    else:
+                        considering = slide.left
+                    if waiting is None:
+                        waiting = considering
+                    else:
+                        first[i] = VerticalSlide(waiting, considering)
+                        i += 1
+                        waiting = None
+
+        i = 0 if a != 0 else b  # Pointer to position in second array.
+        j = 0  # Pointer to position in the slideshow.
+        waiting = None
+        while i < length and j < length:
+            slide = other.slideshow[j]
+            j += 1
+
+            if isinstance(slide, HorizontalSlide):
+                if slide.photo.id in second_elements:
+                    continue
+                second[i] = slide
+                i += 1
+
+            if isinstance(slide, VerticalSlide):
+                if (
+                    slide.left.id in second_elements
+                    and slide.right.id in second_elements
+                ):
+                    continue
+
+                if (
+                    slide.left.id not in second_elements
+                    and slide.right.id not in second_elements
+                ):
+                    second[i] = slide
+                    i += 1
+                else:
+                    if slide.left.id in second_elements:
+                        considering = slide.right
+                    else:
+                        considering = slide.left
+                    if waiting is None:
+                        waiting = considering
+                    else:
+                        second[i] = VerticalSlide(waiting, considering)
+                        i += 1
+                        waiting = None
+
+            if i == a:
+                i = b
+
+        assert all(x is not None for x in first)
+        assert all(x is not None for x in second)
+        first = cast(list[Slide], first)
+        second = cast(list[Slide], second)
+
+        first_score = (
+            self.score
+            - Solution._score_segment(slideshow, a, b - 1)
+            + Solution._score_segment(first, a, b - 1)
+        )
+
+        second_score = (
+            other.score
+            if a == b
+            else (
+                self.score
+                - Solution._score_segment(slideshow, 0, a - 1)
+                - Solution._score_segment(slideshow, b, length - 1)
+                + Solution._score_segment(second, 0, a - 1)
+                + Solution._score_segment(second, b, length - 1)
+            )
+        )
+
+        assert first_score == Solution(first).score
+        assert second_score == Solution(second).score
+
+        return Solution(first, first_score), Solution(second, second_score)
 
     @staticmethod
     def random(instance: Instance):
@@ -381,9 +554,12 @@ class Solution:
         """
 
         return {
-            'score': self.score,
-            'slideshow': [slide.json() for slide in self.slideshow],
+            "score": self.score,
+            "slideshow": [slide.json() for slide in self.slideshow],
         }
+
+    def __str__(self):
+        return str(self.slideshow)
 
 
 @dataclass
