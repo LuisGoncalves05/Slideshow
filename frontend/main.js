@@ -4,6 +4,41 @@ let state = {
     name: 'options'
 };
 
+const algorithms = [
+    {
+        id: 'BruteForce',
+        name: 'Brute Force',
+        parameters: []
+    }, {
+        id: 'HillClimbing',
+        name: 'Hill Climbing',
+        parameters: [
+            {
+                id: 'neighbors',
+                name: 'Number of Neighbors',
+                type: 'number',
+                default: 20
+            }
+        ]
+    }, {
+        id: 'SimulatedAnnealing',
+        name: 'Simulated Annealing',
+        parameters: [
+            {
+                id: 'temperature',
+                name: 'Initial Temperature',
+                type: 'number',
+                default: 10
+            }, {
+                id: 'cooling-rate',
+                name: 'Cooling Rate',
+                type: 'number',
+                default: 0.99
+            }
+        ]
+    }
+];
+
 async function getOptions() {
     const response = await backend({
         type: 'option-request'
@@ -11,8 +46,7 @@ async function getOptions() {
 
     state = {
         name: 'options',
-        instances: response.instances,
-        algorithms: response.algorithms
+        instances: response.instances
     }
 
     draw();
@@ -42,6 +76,7 @@ const loadingSpinner = document.querySelector('#options .spinner-grow');
 const doneButton = document.querySelector('#options button:nth-of-type(2)');
 const instanceSelect = document.querySelector('#instance-select');
 const algorithmSelect = document.querySelector('#algorithm-select');
+const algorithmParameters = document.querySelector('#algorithm-parameters');
 const runAlgorithm = document.querySelector('#run-algorithm');
 const runTime = document.querySelector('#run-time');
 const runScore = document.querySelector('#run-score');
@@ -50,27 +85,53 @@ const runEvolution = document.querySelector('#run-evolution');
 
 async function draw() {
     if (state.name == 'options') {
-        if (instanceSelect.options.length === 0 && algorithmSelect.options.length === 0) {
-            for (const instance of state.instances) {
-                const option = document.createElement('option');
-                option.value = instance;
-                option.innerText = instance;
-                instanceSelect.appendChild(option);
-            }
+        for (const instance of state.instances) {
+            const option = document.createElement('option');
+            option.value = instance;
+            option.innerText = instance;
+            instanceSelect.appendChild(option);
+        }
 
-            let first = true;
-            for (const algorithm of state.algorithms) {
-                const option = document.createElement('option');
-                if (first) {
-                    option.selected = true;
-                    first = false;
-                }
-                option.value = algorithm;
-                option.innerText = algorithm;
-                option.classList.add('mt-1');
-                option.classList.add('rounded');
-                algorithmSelect.appendChild(option);
+        for (const algorithm of algorithms) {
+            const option = document.createElement('input');
+            if (algorithm.id === state.selectedAlgorithm) {
+                option.checked = true;
             }
+            option.id = algorithm.id
+            option.value = algorithm.id;
+            option.name = 'algorithm';
+            option.type = 'radio';
+            algorithmSelect.appendChild(option);
+
+            const label = document.createElement('label');
+            label.for = algorithm.id;
+            label.innerText = algorithm.name;
+            algorithmSelect.appendChild(label);
+
+            option.addEventListener('change', function () {
+                algorithmParameters.replaceChildren();
+
+                // Draw the parameter options
+                if (algorithm.parameters.length === 0) {
+                    const p = document.createElement('p');
+                    p.innerText = 'No parameters';
+                    algorithmParameters.appendChild(p);
+                }
+
+                for (const param of algorithm.parameters) {
+                    const input = document.createElement('input');
+                    input.id = param.id;
+                    input.name = param.id;
+                    input.type = param.type;
+                    input.value = param.default;
+                    algorithmParameters.appendChild(input);
+
+                    const label = document.createElement('label');
+                    label.for = param.id;
+                    label.innerText = param.name;
+                    algorithmParameters.appendChild(label);
+                }
+            });
         }
     } else if (state.name == 'run-result') {
         loadingSpinner.classList.add('d-none');
@@ -96,16 +157,22 @@ waitForWebSocket().then(() => getOptions());
 runForm.addEventListener('submit', (e) => {
     e.preventDefault();
 
+    const algorithmId = document.querySelector('input[name="algorithm"]:checked').value;
+    const algorithm = algorithms.find(a => a.id === algorithmId);
     const instance = instanceSelect.value;
-    const algorithm = {
-        name: algorithmSelect.value,
-        parameters: {} // TODO make parameters usable
+    const parameters = {};
+    for (const parameter of algorithm.parameters) {
+        const input = document.getElementById(parameter.id);
+        parameters[parameter.id] = input.value;
     }
 
     formButton.classList.add('d-none');
     loadingSpinner.classList.remove('d-none');
 
-    run(instance, algorithm);
+    run(instance, {
+        name: algorithm.id,
+        parameters
+    });
 });
 
 function createLineChart(time, values) {
