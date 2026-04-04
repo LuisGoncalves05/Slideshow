@@ -192,6 +192,7 @@ class SimulatedAnnealing(Solver):
         self.neighbors_generated = None if instance_size <= 100 else 20
         self.temperature = float(parameters["temperature"])
         self.cooling_factor = float(parameters["cooling"])
+        self.temperature_tolerance = float(parameters["tolerance"])
 
     def solve(self):
         best = Solution.random(self.instance)
@@ -200,7 +201,7 @@ class SimulatedAnnealing(Solver):
         while True:
             scores.append(best.score)
             self.temperature = self._cooling_schedule()
-            if (math.isclose(self.temperature, 0.0, abs_tol=1e-3)):
+            if (math.isclose(self.temperature, 0.0, abs_tol=self.temperature_tolerance)):
                 break
             
             neighbors = best.neighbors(self.neighbors_generated)
@@ -217,7 +218,7 @@ class SimulatedAnnealing(Solver):
                 if random.random() < probability:
                     best = neighbor
             
-            print(f"Temperature: {self.temperature:.2f}, Score: {best.score}")
+            # print(f"Temperature: {self.temperature:.2f}, Score: {best.score}")
 
         return best, scores
     

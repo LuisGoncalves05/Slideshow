@@ -34,6 +34,12 @@ const algorithms = [
                 type: 'number',
                 step: 'any',
                 default: 0.99
+            }, {
+                id: 'tolerance',
+                name: "Temperature Tolerance",
+                type: 'number',
+                step: 'any',
+                default: 1e-3
             }
         ]
     }, {
