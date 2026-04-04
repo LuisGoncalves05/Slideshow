@@ -2,7 +2,9 @@ import asyncio
 import json
 from pathlib import Path
 from typing import Any
+
 from websockets.asyncio.server import ServerConnection, serve
+
 from core.problem import Instance, SlideshowProblem
 from core.solvers import Solver
 from core.statistics import Analyzer, Statistics
@@ -58,8 +60,7 @@ def run(arguments: dict[str, Any]) -> tuple[Instance, Statistics]:
     instance_name: str = arguments["instance"]
     algorithm_info: dict[str, Any] = arguments["algorithm"]
     algorithm: str = algorithm_info["name"]
-    # TODO Make parameters usable.
-    # parameters: dict[str, Any] = algorithm_info['parameters']
+    parameters: dict[str, Any] = algorithm_info["parameters"]
 
     if instance_name not in instances():
         raise ValueError(f"Instance '{instance_name}' not found.")
@@ -70,7 +71,7 @@ def run(arguments: dict[str, Any]) -> tuple[Instance, Statistics]:
 
     path = Path(f"instances/{instance_name}.txt")
     instance = SlideshowProblem.load_instance(path)
-    statistics = Analyzer.analyze(instance, solver)
+    statistics = Analyzer.analyze(instance, solver, parameters)
 
     return instance, statistics
 

@@ -1,7 +1,7 @@
 import random
 from abc import ABC, abstractmethod
 from itertools import permutations
-from typing import Any, Generator
+from typing import Any, Generator, Optional
 
 from core.problem import (
     HorizontalSlide,
@@ -20,7 +20,7 @@ class Solver(ABC):
 
     _registry: dict[str, type["Solver"]] = {}
 
-    def __init__(self, instance: Instance):
+    def __init__(self, instance: Instance, parameters: dict[str, Any]):
         self.instance = instance
 
     @abstractmethod
@@ -133,11 +133,13 @@ class HillClimbing(Solver):
     Hill-climbing approach to the slideshow problem.
     """
 
-    def __init__(self, instance: Instance, random_restarts: int = 5):
-        super().__init__(instance)
+    def __init__(self, instance: Instance, parameters: dict[str, Any]):
+        super().__init__(instance, parameters)
         instance_size = len(self.instance.photos)
-        self.neighbors_generated = None if instance_size <= 100 else 20
-        self.random_restarts = random_restarts
+        self.neighbors_generated: Optional[int] = (
+            None if instance_size <= 20 else int(parameters["neighbors"])
+        )
+        self.random_restarts: int = int(parameters["restarts"])
 
     def solve(self):
         best, scores = self._solve_single()
@@ -190,34 +192,39 @@ class Genetic(Solver):
     Genetic algorithm approach to the slideshow problem.
     """
 
-    POPULATION_SIZE = 8
-    PLATEAU_LIMIT = 16
-    NEIGHBORS = 3
-    SAMPLE_SIZE = 5
+    def __init__(self, instance: Instance, parameters: dict[str, Any]):
+        super().__init__(instance, parameters)
+
+        self.population_size: int = int(parameters["population"])
+        self.sample_size: int = int(parameters["sample"])
+        self.neighbors: Optional[int] = (
+            None if len(instance.photos) <= 20 else int(parameters["neighbors"])
+        )
+        self.plateau_limit: int = int(parameters["plateau"])
 
     def solve(self):
         population = [
-            Solution.random(self.instance) for _ in range(self.POPULATION_SIZE)
+            Solution.random(self.instance) for _ in range(self.population_size)
         ]
 
         best = population[0]
         scores = [best.score]
         iterations_without_improvement = 0
 
-        while iterations_without_improvement < self.PLATEAU_LIMIT:
+        while iterations_without_improvement < self.plateau_limit:
             iterations_without_improvement += 1
 
             offspring: list[Solution] = []
-            for i in range(0, self.POPULATION_SIZE, 2):
+            for i in range(0, self.population_size, 2):
                 a, b = population[i].crossover(population[i + 1])
 
                 try:
-                    an = a.neighbors(self.NEIGHBORS)
+                    an = a.neighbors(self.neighbors)
                 except ValueError:
                     an = a.neighbors()
 
                 try:
-                    bn = b.neighbors(self.NEIGHBORS)
+                    bn = b.neighbors(self.neighbors)
                 except ValueError:
                     bn = b.neighbors()
 
@@ -225,7 +232,7 @@ class Genetic(Solver):
 
             population = self._tournament_select(
                 population + offspring,
-                self.SAMPLE_SIZE,
+                self.sample_size,
             )
 
             candidate = max(population, key=lambda solution: solution.score)
@@ -245,13 +252,13 @@ class Genetic(Solver):
         probabilities = [score / total for score in scores]
         return [
             self._choose(population, probabilities)
-            for _ in range(self.POPULATION_SIZE)
+            for _ in range(self.population_size)
         ]
 
     def _tournament_select(self, population: list[Solution], k: int):
         result: list[Solution] = []
 
-        for _ in range(self.POPULATION_SIZE):
+        for _ in range(self.population_size):
             choices = random.sample(population, k)
             result.append(max(choices, key=lambda solution: solution.score))
 
@@ -273,11 +280,12 @@ class Genetic(Solver):
 
 if __name__ == "__main__":
     from pathlib import Path
+
     from core.statistics import Analyzer
 
     path = Path("instances/f.txt")
 
     instance = SlideshowProblem.load_instance(path)
-    statistics = Analyzer.analyze(instance, Genetic)
+    statistics = Analyzer.analyze(instance, Genetic, {})
 
     print(f"Time: {statistics.time:.2f} s\nScore: {statistics.solution.score}")
