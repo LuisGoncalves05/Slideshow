@@ -10,6 +10,7 @@ const runResultSection = document.querySelector('#results');
 const runScore = document.querySelector('#run-score');
 const runTime = document.querySelector('#run-time');
 const runEvolution = document.querySelector('#run-evolution');
+const downloadButton = document.querySelector('#download');
 let canvas = null;
 
 waitForWebSocket().then(() => getOptions());
@@ -17,6 +18,11 @@ options.addEventListener('submit', (e) => {
     e.preventDefault();
     collectOptionsAndRun();
 });
+downloadButton.addEventListener('click', (e) => {
+    e.preventDefault();
+    downloadResults();
+});
+
 
 function collectOptionsAndRun() {
     const instance = instanceSelect.value;
@@ -126,6 +132,24 @@ function drawAlgorithmParameters(algorithm) {
         input.classList.add('form-control');
         parameterDiv.appendChild(input);
     }
+}
+
+function downloadResults() {
+    const content = JSON.stringify(state.statistics);
+
+    // This is a little trick to trigger the download of the content. We create
+    // a temporary anchor that points to the file and force a download.
+
+    const blob = new Blob([content], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `results_${state.instance}_${state.algorithm.id}.json`;
+    document.body.appendChild(a);
+    a.click();
+
+    document.body.removeChild(a);
 }
 
 // Value used to indicate different runs of algorithms with restarts
