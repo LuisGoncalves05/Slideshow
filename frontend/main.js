@@ -92,7 +92,6 @@ const runResultSection = document.querySelector('#result');
 const runForm = document.querySelector('#options form');
 const formButton = document.querySelector('#options button');
 const loadingSpinner = document.querySelector('#options .spinner-grow');
-const doneButton = document.querySelector('#options button:nth-of-type(2)');
 const instanceSelect = document.querySelector('#instance-select');
 const algorithmSelect = document.querySelector('#algorithm-select');
 const algorithmParameters = document.querySelector('#algorithm-parameters');
@@ -100,6 +99,7 @@ const runAlgorithm = document.querySelector('#run-algorithm');
 const runTime = document.querySelector('#run-time');
 const runScore = document.querySelector('#run-score');
 const runEvolution = document.querySelector('#run-evolution');
+let chart = null;
 
 
 async function draw() {
@@ -154,27 +154,21 @@ async function draw() {
         }
     } else if (state.name == 'run-result') {
         loadingSpinner.classList.add('d-none');
-        doneButton.classList.remove('d-none');
         runResultSection.classList.remove('d-none');
         runScore.innerText = state.statistics.solution.score;
         runTime.innerText = state.statistics.time.toFixed(2);
 
-        const chart = createLineChart(state.statistics.time, state.statistics.evolution);
-
-        doneButton.addEventListener('click', function () {
-            state.name = 'options';
-            doneButton.classList.add('d-none');
-            runResultSection.classList.add('d-none');
-            chart.destroy();
-            formButton.classList.remove('d-none');
-            draw();
-        })
+        chart = createLineChart(state.statistics.time, state.statistics.evolution);
     }
 }
 
-waitForWebSocket().then(() => getOptions());
-runForm.addEventListener('submit', (e) => {
-    e.preventDefault();
+function runWithOptions() {
+    if (state.name !== 'options') {
+        state.name = 'options';
+        runResultSection.classList.add('d-none');
+        chart.destroy();
+        draw();
+    }
 
     const algorithmId = document.querySelector('input[name="algorithm"]:checked').value;
     const algorithm = algorithms.find(a => a.id === algorithmId);
@@ -185,13 +179,18 @@ runForm.addEventListener('submit', (e) => {
         parameters[parameter.id] = input.value;
     }
 
-    formButton.classList.add('d-none');
     loadingSpinner.classList.remove('d-none');
 
     run(instance, {
         name: algorithm.id,
         parameters
     });
+}
+
+waitForWebSocket().then(() => getOptions());
+runForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runWithOptions();
 });
 
 function createLineChart(time, values) {
