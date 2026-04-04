@@ -204,9 +204,15 @@ class SimulatedAnnealing(Solver):
             if (math.isclose(self.temperature, 0.0, abs_tol=self.temperature_tolerance)):
                 break
             
-            neighbors = best.neighbors(self.neighbors_generated)
-
-            neighbor = random.choice(neighbors)
+            vertical = random.choice([True, False])
+            if vertical:
+                n = best.swap_n_vertical(1)
+            else:
+                n = best.swap_n_slides(1)
+            if len(n) == 0: # no valid swap in instance
+                continue
+            
+            neighbor = n[0]
             delta = neighbor.score - best.score
 
             if delta > 0:
