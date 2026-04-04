@@ -198,21 +198,26 @@ class SimulatedAnnealing(Solver):
         best = Solution.random(self.instance)
         scores: list[int] = []
 
+        step = 5 
         while True:
             scores.append(best.score)
             self.temperature = self._cooling_schedule()
             if (math.isclose(self.temperature, 0.0, abs_tol=self.temperature_tolerance)):
                 break
             
-            vertical = random.choice([True, False])
-            if vertical:
-                n = best.swap_n_vertical(1)
-            else:
-                n = best.swap_n_slides(1)
-            if len(n) == 0: # no valid swap in instance
-                continue
+            neighbor = best
+            for _ in range(step):
+                vertical = random.choice([True, False])
+                if vertical:
+                    swaps = neighbor.swap_n_vertical(1)
+                else:
+                    swaps = neighbor.swap_n_slides(1)
+                        
+                if len(swaps) == 0: # no valid swap in instance
+                    continue
+
+                neighbor = swaps[0]
             
-            neighbor = n[0]
             delta = neighbor.score - best.score
 
             if delta > 0:
@@ -223,8 +228,6 @@ class SimulatedAnnealing(Solver):
                 probability = math.exp(delta / self.temperature)
                 if random.random() < probability:
                     best = neighbor
-            
-            # print(f"Temperature: {self.temperature:.2f}, Score: {best.score}")
 
         return best, scores
     
