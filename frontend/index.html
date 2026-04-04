@@ -1,67 +1,54 @@
 <!DOCTYPE html>
 <html>
 
-<head>
-    <script src="socket.js" defer></script>
-    <script src="main.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.umd.js" crossorigin="anonymous" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="bootstrap.css">
+    <head>
+        <script src="socket.js" defer></script>
+        <script src="algorithms.js" defer></script>
+        <script src="state.js" defer></script>
+        <script src="main.js" defer></script>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.umd.js" crossorigin="anonymous" defer></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
+        <link rel="stylesheet" href="bootstrap.css">
+        <link rel="stylesheet" href="style.css">
 
-    <!-- Don't cache contents -->
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-</head>
+        <!-- Don't cache contents -->
+        <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    </head>
 
-<body>
-    <heading class="container text-center">
-        <h1 class="mt-5 text-bold">Photo Slideshow Problem</h1>
-    </heading>
-    <section class="container" id="options">
-        <form class="bg-surface-variant rounded p-4 mx-auto">
-            <div class="row mb-3">
-                <label class="col" for="instance-select">Instance:</label>
-                <div class="col-4">
-                    <select class="col-4 form-select" id="instance-select">
-                    </select>
-                </div>
-            </div>
-            <div class="row mb-3">
-                <div class="col" for="algorithm-select">Algorithm:</div>
-                <div class="col-10 text-end" id="algorithm-select">
-                </div>
-            </div>
-            <div class="row mb-3">
-                <div class="col" for="algorithm-select">Algorithm Parameters</div>
-                <div class="col-8" id="algorithm-parameters">
+    <body>
+        <section id="options">
+            <form>
+                <fieldset>
+                    <label class="form-label" for ="instance-select">Instance:</label>
+                    <select class="form-select" id="instance-select"></select>
+                </fieldset>
+                <fieldset>
+                    <label class="form-label" for="algorithm-select">Algorithm:</label>
+                    <select class="form-select" id="algorithm-select"></select>
+                </fieldset>
+                <fieldset id="algorithm-parameters">
+                    <label class="form-label">Parameters:</label>
+                    <div></div>
+                </fieldset>
+                <div style="flex-grow: 1;"></div>
+                <button class="btn btn-accent" type="submit">Run</button>
+            </form>
+        </section>
 
-                </div>
+        <section id="statistics">
+            <div id="no-results">
+                no results yet
             </div>
-            <div class="row" style="height:2em;">
-                <button class="col-2 mx-auto btn btn-accent" type="submit">Run</button>
-                <div class="col-auto mx-auto spinner-grow text-accent d-none" role="status">
+            <div id="loading">
+                <div class="col-auto mx-auto spinner-grow text-accent" role="status">
                     <span class="visually-hidden">Loading...</span>
                 </div>
             </div>
-        </form>
-    </section>
-
-    <div class="vertical-spacer-md"></div>
-
-
-    <section class="container text-center d-none" id="result">
-        <h2 class="h4 mb-4">Run Result:</h2>
-        <div class="row">
-            <p>Final Score: <span class="fw-bold" id="run-score"></span></p>
-        </div>
-        <div class="row">
-            <p>Time: <span class="fw-bold" id="run-time"></span> seconds</p>
-        </div>
-        <div>
-            <h3 class="h5 mt-5">Evolution:</h3>
-            <div class="row"><canvas></canvas></div>
-        </div>
-    </section>
-</body>
-
+            <div id="results">
+                <p>Final Score: <span class="fw-bold" id="run-score"></span></p>
+                <p>Time: <span class="fw-bold" id="run-time"></span> seconds</p>
+                <canvas id="run-evolution"></canvas>
+            </div>
+        </section>
+    </body>
 </html>
