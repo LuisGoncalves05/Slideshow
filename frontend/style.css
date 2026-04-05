@@ -78,6 +78,15 @@ section#statistics {
         height: 100%;
         width: 100%;
         padding: 2em;
+        padding-bottom: 1em;
+        display: flex;
+        flex-direction: column;
+
+        #download {
+            margin-top: auto;
+            margin-left: auto;
+            width: fit-content;
+        }
     }
 
     #compare {
