@@ -6,6 +6,7 @@ const runButton = document.querySelector('#options button');
 const runTabButton = document.querySelector('#run-tab');
 
 const noResultsSection = document.querySelector('#no-results');
+const noComparisonSection = document.querySelector('#no-comparison');
 const loadingSection = document.querySelector('#loading');
 const runResultSection = document.querySelector('#results');
 const runScore = document.querySelector('#run-score');
@@ -99,6 +100,7 @@ function clear() {
     algorithmParameters.classList.add('d-none');
     compareOptions.classList.add('d-none');
     noResultsSection.classList.add('d-none');
+    noComparisonSection.classList.add('d-none');
     loadingSection.classList.add('d-none');
     runResultSection.classList.add('d-none');
     compareSection.classList.add('d-none');
@@ -197,6 +199,8 @@ function drawCompare() {
         const points1 = getPoints(state.statistics1.time, state.statistics1.evolution);
         const points2 = getPoints(state.statistics2.time, state.statistics2.evolution);
         canvas = createDoubleLineChart(points1, points2);
+    } else {
+        noComparisonSection.classList.remove('d-none');
     }
 }
 
