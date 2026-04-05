@@ -1,8 +1,9 @@
-const options = document.querySelector('#options form');
+const runOptions = document.querySelector('#run-options');
 const instanceSelect = document.querySelector('#instance-select');
 const algorithmSelect = document.querySelector('#algorithm-select');
 const algorithmParameters = document.querySelector('#algorithm-parameters');
 const runButton = document.querySelector('#options button');
+const runTabButton = document.querySelector('#run-tab');
 
 const noResultsSection = document.querySelector('#no-results');
 const loadingSection = document.querySelector('#loading');
@@ -13,14 +14,53 @@ const runEvolution = document.querySelector('#run-evolution');
 const downloadButton = document.querySelector('#download');
 let canvas = null;
 
+const compareOptions = document.querySelector('#compare-options');
+const compareResults = document.querySelector('#compare-results');
+const compareButton = document.querySelector('#compare-button');
+const file1 = document.querySelector('#file-1');
+const file2 = document.querySelector('#file-2');
+
+const compareSection = document.querySelector('#compare');
+const evolutionCompare = document.querySelector('#compare canvas');
+const algorithm1Name = document.querySelector('#algorithm-1');
+const algorithm2Name = document.querySelector('#algorithm-2');
+const time1 = document.querySelector('#time-1');
+const time2 = document.querySelector('#time-2');
+const score1 = document.querySelector('#score-1');
+const score2 = document.querySelector('#score-2');
+
 waitForWebSocket().then(() => getOptions());
-options.addEventListener('submit', (e) => {
+runOptions.addEventListener('submit', (e) => {
     e.preventDefault();
     collectOptionsAndRun();
 });
 downloadButton.addEventListener('click', (e) => {
     e.preventDefault();
     downloadResults();
+});
+compareButton.addEventListener('click', (e) => {
+    e.preventDefault();
+    compare();
+});
+runTabButton.addEventListener('click', (e) => {
+    e.preventDefault();
+    getOptions();
+});
+file1.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const content = await file.text();
+    const statistics = JSON.parse(content);
+    addStatistics1(statistics);
+});
+file2.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const content = await file.text();
+    const statistics = JSON.parse(content);
+    addStatistics2(statistics);
 });
 
 
@@ -49,15 +89,19 @@ function draw() {
     else if (state.name == 'options') drawOptions();
     else if (state.name == 'running') drawRunning();
     else if (state.name == 'run-result') drawRunResult();
+    else if (state.name == 'compare') drawCompare();
 }
 
 function clear() {
+    runOptions.classList.add('d-none');
     instanceSelect.replaceChildren();
     algorithmSelect.replaceChildren();
     algorithmParameters.classList.add('d-none');
+    compareOptions.classList.add('d-none');
     noResultsSection.classList.add('d-none');
     loadingSection.classList.add('d-none');
     runResultSection.classList.add('d-none');
+    compareSection.classList.add('d-none');
     if (canvas) canvas.destroy();
 }
 
@@ -67,6 +111,8 @@ function drawLoading() {
 }
 
 function drawOptions() {
+    runOptions.classList.remove('d-none');
+
     for (const instance of state.instances) {
         const option = document.createElement('option');
         option.value = instance;
@@ -106,7 +152,8 @@ function drawRunResult() {
     runScore.innerText = state.statistics.solution.score;
     runTime.innerText = state.statistics.time.toFixed(2);
 
-    canvas = createLineChart(state.statistics.time, state.statistics.evolution);
+    const points = getPoints(state.statistics.time, state.statistics.evolution);
+    canvas = createLineChart(points);
 }
 
 function drawAlgorithmParameters(algorithm) {
@@ -134,6 +181,25 @@ function drawAlgorithmParameters(algorithm) {
     }
 }
 
+function drawCompare() {
+    compareOptions.classList.remove('d-none');
+
+    if (state.statistics1 && state.statistics2) {
+        compareSection.classList.remove('d-none');
+
+        algorithm1Name.innerText = state.statistics1.algorithm;
+        algorithm2Name.innerText = state.statistics2.algorithm;
+        time1.innerText = state.statistics1.time.toFixed(2) + 's';
+        time2.innerText = state.statistics2.time.toFixed(2) + 's';
+        score1.innerText = state.statistics1.solution.score;
+        score2.innerText = state.statistics2.solution.score;
+
+        const points1 = getPoints(state.statistics1.time, state.statistics1.evolution);
+        const points2 = getPoints(state.statistics2.time, state.statistics2.evolution);
+        canvas = createDoubleLineChart(points1, points2);
+    }
+}
+
 function downloadResults() {
     const content = JSON.stringify(state.statistics);
 
@@ -155,8 +221,7 @@ function downloadResults() {
 // Value used to indicate different runs of algorithms with restarts
 const SENTINEL = -1;
 
-function createLineChart(time, values) {
-    const canvas = document.querySelector("canvas");
+function getPoints(time, values) {
     let length = values.length;
     let data = values
     let count = 0;
@@ -168,7 +233,8 @@ function createLineChart(time, values) {
     }
 
     let times = [];
-    let t = 0; let delta = time / (values.length - count) * 1e3;
+    let t = 0;
+    let delta = time / (values.length - count) * 1e3;
     for (let i = 0; i < values.length; i++) {
         times.push(t.toFixed(4));
         if (values[i] !== null) {
@@ -197,11 +263,14 @@ function createLineChart(time, values) {
         times = newTimes
     }
 
-    const points = data.map((v, i) => ({
+    return data.map((v, i) => ({
         x: times[i],
         y: v
     }));
+}
 
+function createLineChart(points) {
+    canvas = runEvolution;
 
     const maxY = Math.max(...points.map(p => p !== null ? p.y : -1));
     let first = true;
@@ -217,7 +286,6 @@ function createLineChart(time, values) {
     return new Chart(canvas, {
         type: 'line',
         data: {
-            labels: times,
             datasets: [{
                 label: 'Score',
                 data: points,
@@ -239,6 +307,50 @@ function createLineChart(time, values) {
 
                 y: {
                     beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function createDoubleLineChart(points1, points2) {
+    const canvas = evolutionCompare;
+    return new Chart(canvas, {
+        type: 'line',
+        data: {
+            datasets: [{
+                label: 'Algorithm 1',
+                data: points1,
+                spanGaps: false,
+                borderColor: '#286c93',
+                backgroundColor: '#286c93',
+            }, {
+                label: 'Algorithm 2',
+                data: points2,
+                spanGaps: false,
+                borderColor: '#94089e',
+                backgroundColor: '#94089e',
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    type: 'linear',
+                    title: {
+                        display: true,
+                        text: 'Time (ms)'
+                    }
+                },
+
+                y: {
+                    beginAtZero: true
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false,
                 }
             }
         }

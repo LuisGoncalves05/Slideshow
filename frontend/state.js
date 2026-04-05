@@ -55,3 +55,20 @@ async function run(instance, algorithm) {
 
     draw();
 }
+
+function compare() {
+    state = {
+        name: 'compare'
+    };
+    draw();
+}
+
+function addStatistics1(content) {
+    state.statistics1 = content;
+    draw();
+}
+
+function addStatistics2(content) {
+    state.statistics2 = content;
+    draw();
+}
