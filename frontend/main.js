@@ -123,7 +123,7 @@ function drawAlgorithmParameters(algorithm) {
         input.name = parameter.id;
         input.type = parameter.type;
         if (parameter.step) input.step = parameter.step;
-        input.value = parameter.default;
+        input.value = parameter.value ?? parameter.default;
         input.classList.add('form-control');
         parameterDiv.appendChild(input);
     }
