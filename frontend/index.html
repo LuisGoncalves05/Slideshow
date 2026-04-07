@@ -12,12 +12,13 @@
         <link rel="stylesheet" href="style.css">
 
         <!-- Don't cache contents -->
+        <title>Slideshow Problem</title>
         <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     </head>
 
     <body>
         <section id="options">
-            <form>
+            <form id="run-options">
                 <fieldset>
                     <label class="form-label" for ="instance-select">Instance:</label>
                     <select class="form-select" id="instance-select"></select>
@@ -32,6 +33,21 @@
                 </fieldset>
                 <div style="flex-grow: 1;"></div>
                 <button class="btn btn-accent" type="submit">Run</button>
+                <hr>
+                <button id="compare-button" class="btn btn-outline-accent">Compare</button>
+            </form>
+            <form id="compare-options">
+                <fieldset>
+                    <label class="form-label" for="file-1">First statistics file:</label>
+                    <input class="form-control" type="file" id="file-1">
+                </fieldset>
+                <fieldset>
+                    <label class="form-label" for="file-2">Second statistics file:</label>
+                    <input class="form-control" type="file" id="file-2">
+                </fieldset>
+                <div style="flex-grow: 1;"></div>
+                <hr>
+                <button id="run-tab" class="btn btn-outline-accent">Back to Run</button>
             </form>
         </section>
 
@@ -48,6 +64,22 @@
                 <p>Final Score: <span class="fw-bold" id="run-score"></span></p>
                 <p>Time: <span class="fw-bold" id="run-time"></span> seconds</p>
                 <canvas id="run-evolution"></canvas>
+                <button class="btn btn-secondary" id="download">Download Results</button>
+            </div>
+            <div id="no-comparison">
+                nothing to compare
+            </div>
+            <div id="compare">
+                <div class="comparison-titles">
+                    <h2 id="algorithm-1">Genetic</h2> <h2>&nbsp;vs.&nbsp;</h2> <h2 id="algorithm-2">BruteForce</h2>
+                </div>
+                <div class="comparison-stats">
+                    <span id="time-1">2s</span><span id="time-2">3s</span>
+                </div>
+                <div class="comparison-stats">
+                    <span id="score-1">230</span><span id="score-2">440</span>
+                </div>
+                <canvas></canvas>
             </div>
         </section>
     </body>
