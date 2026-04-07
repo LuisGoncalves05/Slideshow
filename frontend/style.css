@@ -1,6 +1,7 @@
 :root {
     --primary-blue: #5A8A9F;
     --bogo-blue: #286c93;
+    --mikra-orange: #d47a27;
     --text: #3c3c3c;
     --text-weak: #7c7c7c;
     --surface: #ebebeb;
@@ -98,7 +99,7 @@ section#statistics {
         align-items: center;
 
         --first-color: var(--bogo-blue);
-        --second-color: #94089e;
+        --second-color: var(--mikra-orange);
 
         .comparison-titles {
             display: flex;

@@ -42,9 +42,11 @@ downloadButton.addEventListener('click', (e) => {
 compareButton.addEventListener('click', (e) => {
     e.preventDefault();
     compare();
+    compareOptions.reset();
 });
 runTabButton.addEventListener('click', (e) => {
     e.preventDefault();
+    compareOptions.reset();
     getOptions();
 });
 file1.addEventListener('change', async (e) => {
@@ -333,8 +335,8 @@ function createDoubleLineChart(points1, points2) {
                 label: 'Algorithm 2',
                 data: points2,
                 spanGaps: false,
-                borderColor: '#94089e',
-                backgroundColor: '#94089e',
+                borderColor: '#d47a27', // mikra orange
+                backgroundColor: '#d47a27', // mikra orange
             }]
         },
         options: {
