@@ -269,11 +269,8 @@ class Solution:
         Generates n pairs of indices from a range of r elements.
         """
 
-        if n <= 1:
+        if n < 1 or n > ((r - 1) * r) / 2:
             return set()
-
-        if n > ((r - 1) * r) / 2:
-            raise ValueError(f"Can't generate {n} pairs from {r} elements.")
 
         pairs: set[tuple[int, int]] = set()
 

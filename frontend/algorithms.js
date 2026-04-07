@@ -22,7 +22,26 @@ const algorithms = [
     }, {
         id: 'SimulatedAnnealing',
         name: 'Simulated Annealing',
-        parameters: []
+        parameters: [
+            {
+                id: 'temperature',
+                name: 'Initial Temperature',
+                type: 'number',
+                default: 25
+            }, {
+                id: 'cooling',
+                name: 'Cooling Factor',
+                type: 'number',
+                step: 'any',
+                default: 0.99
+            }, {
+                id: 'tolerance',
+                name: "Temperature Tolerance",
+                type: 'number',
+                step: 'any',
+                default: 1e-3
+            }
+        ]
     }, {
         id: 'Genetic',
         name: 'Genetic Algorithm',

@@ -2,6 +2,9 @@ import random
 from abc import ABC, abstractmethod
 from itertools import permutations
 from typing import Any, Generator, Optional
+from itertools import permutations
+import random
+import math
 
 from core.problem import (
     HorizontalSlide,
@@ -183,8 +186,57 @@ class SimulatedAnnealing(Solver):
     Simulated annealing approach to the slideshow problem.
     """
 
+    def __init__(self, instance: Instance, parameters: dict[str, Any]):
+        super().__init__(instance, parameters)
+        instance_size = len(self.instance.photos)
+        self.neighbors_generated = None if instance_size <= 100 else 20
+        self.temperature = float(parameters["temperature"])
+        self.cooling_factor = float(parameters["cooling"])
+        self.temperature_tolerance = float(parameters["tolerance"])
+
     def solve(self):
-        return Solution([], 0), [0]
+        best = Solution.random(self.instance)
+        scores: list[int] = []
+
+        step = 5 
+        while True:
+            scores.append(best.score)
+            self.temperature = self._cooling_schedule()
+            if (math.isclose(self.temperature, 0.0, abs_tol=self.temperature_tolerance)):
+                break
+            
+            neighbor = best
+            for _ in range(step):
+                vertical = random.choice([True, False])
+                if vertical:
+                    swaps = neighbor.swap_n_vertical(1)
+                else:
+                    swaps = neighbor.swap_n_slides(1)
+                        
+                if len(swaps) == 0: # no valid swap in instance
+                    continue
+
+                neighbor = swaps[0]
+            
+            delta = neighbor.score - best.score
+
+            if delta > 0:
+                # a better solution is always accepted
+                best = neighbor
+            else:
+                # worse solution is accepted with a certain probability
+                probability = math.exp(delta / self.temperature)
+                if random.random() < probability:
+                    best = neighbor
+
+        return best, scores
+    
+    def _cooling_schedule(self) -> float:
+        """
+        Cooling schedule for the simulated annealing algorithm.
+        """
+
+        return self.temperature * self.cooling_factor
 
 
 class Genetic(Solver):

@@ -177,7 +177,8 @@ function drawAlgorithmParameters(algorithm) {
         input.id = parameter.id;
         input.name = parameter.id;
         input.type = parameter.type;
-        input.value = parameter.default;
+        if (parameter.step) input.step = parameter.step;
+        input.value = parameter.value ?? parameter.default;
         input.classList.add('form-control');
         parameterDiv.appendChild(input);
     }
