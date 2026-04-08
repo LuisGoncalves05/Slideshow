@@ -427,3 +427,6 @@ function createDoubleLineChart(points1, points2) {
         }
     });
 }
+
+const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+tooltipTriggerList.forEach(el => new bootstrap.Tooltip(el));
