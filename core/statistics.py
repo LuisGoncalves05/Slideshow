@@ -19,6 +19,11 @@ class Analyzer:
         solver_type: type[Solver],
         parameters: dict[str, Any] = {},
     ):
+        """
+        Generates statistics by running the solver until a final solution is
+        reached.
+        """
+
         solver = solver_type(instance, parameters)
         start = time()
 

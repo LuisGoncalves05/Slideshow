@@ -181,6 +181,7 @@ class Solution:
         Scores the transition from slideshow[index -1] to slideshow[index].
         Returns 0 if no left neighbor.
         """
+
         if index == 0:
             return 0
 
@@ -199,6 +200,7 @@ class Solution:
         Scores the transition from slideshow[index] to slideshow[index + 1].
         Returns 0 if no right neighbor.
         """
+        
         if index >= len(slideshow) - 1:
             return 0
 
@@ -252,6 +254,7 @@ class Solution:
         Creates n random neighbors of the original solution or all neighbors if
         n is None.
         """
+
         if n is None:
             return self.swap_all_slides() + self.swap_all_vertical()
 

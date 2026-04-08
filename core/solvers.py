@@ -118,6 +118,7 @@ class BruteForce(Solver):
         Returns all permutations of elements of the lists a and b maintaining
         the order of elements within the lists.
         """
+
         if not a:
             yield b
         elif not b:
