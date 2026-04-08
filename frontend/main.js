@@ -9,6 +9,8 @@ const noResultsSection = document.querySelector('#no-results');
 const noComparisonSection = document.querySelector('#no-comparison');
 const loadingSection = document.querySelector('#loading');
 const slideshowVisualizationSection = document.querySelector('#slideshow-visualization');
+const slideshowVisualizationText = document.querySelector('h3:has(+ #slideshow-visualization)');
+const slideshowVisualizationGradientLabel = document.querySelector('#gradient-label');
 const runResultSection = document.querySelector('#results');
 const runScore = document.querySelector('#run-score');
 const runTime = document.querySelector('#run-time');
@@ -282,6 +284,12 @@ function getPoints(time, values) {
 
 function createSlideshowVisualization(container, slideshow) {
     container.replaceChildren();
+    if (slideshow.length > 100) {
+        slideshowVisualizationText.innerText = 'Slideshow Visualization is not available for slideshows with more than 100 slides.';
+        return; 
+    } else {
+        slideshowVisualizationText.innerText = 'Slideshow Visualization of Final Solution:';
+    }
 
     // calculate the transition waste for each par of slidess
     let previous_tags = slideTags(slideshow[0]);
@@ -306,6 +314,7 @@ function createSlideshowVisualization(container, slideshow) {
     let previous_color = new Color("#dedede");
     const no_waste_color = new Color("#dedede");
     const max_waste_color = new Color("#e77000");
+    slideshowVisualizationGradientLabel.style.backgroundImage = `linear-gradient(to right, ${no_waste_color.toString()} 0%, ${max_waste_color.toString()} 100%)`;
     const color_range = no_waste_color.range(max_waste_color);
     for (let i = 0; i < transition_waste.length; i++) {
         const waste = transition_waste[i];
