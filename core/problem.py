@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import random
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
@@ -200,7 +199,7 @@ class Solution:
         Scores the transition from slideshow[index] to slideshow[index + 1].
         Returns 0 if no right neighbor.
         """
-        
+
         if index >= len(slideshow) - 1:
             return 0
 

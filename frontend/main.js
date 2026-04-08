@@ -250,7 +250,7 @@ function getPoints(time, values) {
     }
 
     if (length > 100) {
-        // downsample to 100 points for better performance
+        // Downsample to 100 points for better performance
         const step = Math.ceil(length / 100);
         const lastIndex = data[data.length - 1];
 

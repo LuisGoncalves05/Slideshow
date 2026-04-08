@@ -4,7 +4,6 @@ from abc import ABC, abstractmethod
 from itertools import permutations
 from typing import Any, Generator, Optional
 import re
-
 from core.problem import (
     HorizontalSlide,
     Instance,

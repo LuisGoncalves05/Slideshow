@@ -17,7 +17,6 @@ async function getOptions() {
 }
 
 async function run(instance, algorithm) {
-
     state = {
         name: 'running',
         instances: state.instances,
