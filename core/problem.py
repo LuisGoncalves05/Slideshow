@@ -247,7 +247,7 @@ class Solution:
             self.slideshow, 0, len(self.slideshow) - 1
         )
 
-    def neighbors(self, n: Optional[int] = None):
+    def neighbors(self, n: Optional[int] = None) -> list[Solution]:
         """
         Creates n random neighbors of the original solution or all neighbors if
         n is None.
@@ -285,7 +285,7 @@ class Solution:
 
         return pairs
 
-    def swap_slides(self, a: int, b: int):
+    def _swap_slides(self, a: int, b: int):
         """
         Returns a new solution by swapping the slides at indices a and b.
         """
@@ -314,7 +314,7 @@ class Solution:
         """
 
         return [
-            self.swap_slides(i, j)
+            self._swap_slides(i, j)
             for i in range(len(self.slideshow))
             for j in range(i + 1, len(self.slideshow))
         ]
@@ -326,9 +326,9 @@ class Solution:
         """
 
         pairs = self._generate_pairs(n, len(self.slideshow))
-        return [self.swap_slides(*p) for p in pairs]
+        return [self._swap_slides(*p) for p in pairs]
 
-    def swap_vertical(self, a: int, b: int):
+    def _swap_vertical(self, a: int, b: int):
         """
         Returns a new solution by swapping the slides at vertical indices a and
         b.
@@ -371,7 +371,7 @@ class Solution:
 
         vertical_len = len(self.vertical_indices)
         return [
-            self.swap_vertical(i, j)
+            self._swap_vertical(i, j)
             for i in range(vertical_len)
             for j in range(i + 1, vertical_len)
         ]
@@ -383,7 +383,7 @@ class Solution:
         """
 
         pairs = self._generate_pairs(n, len(self.vertical_indices))
-        return [self.swap_vertical(*p) for p in pairs]
+        return [self._swap_vertical(*p) for p in pairs]
 
     def crossover(self, other: Solution):
         slideshow = self.slideshow
@@ -539,9 +539,8 @@ class Solution:
 
         random.shuffle(vertical)
         horizontal_slides = [HorizontalSlide(photo) for photo in horizontal]
-        vertical_slides = [
-            VerticalSlide(a, b) for a, b in zip(vertical[::2], vertical[1::2])
-        ]
+        vertical_pairs = zip(vertical[::2], vertical[1::2])
+        vertical_slides = [VerticalSlide(*p) for p in vertical_pairs]
 
         slideshow: list[Slide] = list(horizontal_slides + vertical_slides)
         random.shuffle(slideshow)

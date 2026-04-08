@@ -3,12 +3,12 @@ import random
 from abc import ABC, abstractmethod
 from itertools import permutations
 from typing import Any, Generator, Optional
+import re
 
 from core.problem import (
     HorizontalSlide,
     Instance,
     Orientation,
-    SlideshowProblem,
     Solution,
     VerticalSlide,
 )
@@ -20,34 +20,57 @@ class Solver(ABC):
     """
 
     _registry: dict[str, type["Solver"]] = {}
+    _defaults: dict[str, dict[str, Any]] = {}
 
-    def __init__(self, instance: Instance, parameters: dict[str, Any]):
+    def __init__(self, instance: Instance, parameters: dict[str, Any] = {}):
         self.instance = instance
-
-    @abstractmethod
-    def solve(self) -> tuple[Solution, list[int]]:
-        """
-        Executes the strategy and returns the best solution and the list of
-        solutions that lead to it.
-        """
-
-        pass
+        self._parameters: dict[str, Any] = {
+            **self._defaults[self.__class__.__name__],
+            **parameters,
+        }
 
     def __init_subclass__(cls, **kwargs: object):
         """
-        Adds the solver instatiation's name to the registry.
+        Adds the solver instatiation's name and default parameters to the
+        registry and defaults arrays.
         """
 
         super().__init_subclass__(**kwargs)
-        cls._registry[cls.__name__] = cls
+        Solver._registry[cls.__name__] = cls
+        Solver._defaults[cls.__name__] = getattr(cls, "DEFAULT_PARAMETERS", {})
 
     @classmethod
     def algorithms(cls):
         """
-        Return the strategies available.
+        Returns the information needed for all algorithms.
         """
 
-        return list(cls._registry.keys())
+        result: list[dict[str, Any]] = []
+        for name in cls._registry.keys():
+            params = cls._defaults[name]
+            param_list: list[dict[str, Any]] = [
+                {
+                    "id": key,
+                    "name": key.replace("_", " ").title(),
+                    "type": "number",
+                    "default": value,
+                    "step": (0.00001 if isinstance(value, float) else 1),
+                }
+                for key, value in params.items()
+            ]
+
+            def pascal_to_spaced(name: str) -> str:
+                return re.sub(r"(?<!^)(?=[A-Z])", " ", name)
+
+            result.append(
+                {
+                    "id": name,
+                    "name": pascal_to_spaced(name),
+                    "parameters": param_list,
+                }
+            )
+
+        return result
 
     @classmethod
     def name(cls):
@@ -67,6 +90,15 @@ class Solver(ABC):
             return cls._registry[name]
         except KeyError:
             raise ValueError(f"Solver name '{name}' is invalid.")
+
+    @abstractmethod
+    def solve(self) -> tuple[Solution, list[int]]:
+        """
+        Executes the strategy and returns the best solution and the list of
+        solutions that lead to it.
+        """
+
+        pass
 
 
 class BruteForce(Solver):
@@ -134,13 +166,22 @@ class HillClimbing(Solver):
     Hill-climbing approach to the slideshow problem.
     """
 
-    def __init__(self, instance: Instance, parameters: dict[str, Any]):
+    DEFAULT_PARAMETERS: dict[str, Any] = {
+        "neighbors": 20,
+        "restarts": 5,
+    }
+
+    def __init__(
+        self,
+        instance: Instance,
+        parameters: dict[str, Any],
+    ):
         super().__init__(instance, parameters)
         instance_size = len(self.instance.photos)
         self.neighbors_generated: Optional[int] = (
-            None if instance_size <= 20 else int(parameters["neighbors"])
+            None if instance_size <= 20 else int(self._parameters["neighbors"])
         )
-        self.random_restarts: int = int(parameters["restarts"])
+        self.random_restarts: int = int(self._parameters["restarts"])
 
     def solve(self):
         best, scores = self._solve_single()
@@ -184,13 +225,21 @@ class SimulatedAnnealing(Solver):
     Simulated annealing approach to the slideshow problem.
     """
 
-    def __init__(self, instance: Instance, parameters: dict[str, Any]):
+    DEFAULT_PARAMETERS: dict[str, Any] = {
+        "temperature": 25,
+        "cooling": 0.99,
+        "tolerance": 1e-3,
+    }
+
+    def __init__(
+        self,
+        instance: Instance,
+        parameters: dict[str, Any],
+    ):
         super().__init__(instance, parameters)
-        instance_size = len(self.instance.photos)
-        self.neighbors_generated = None if instance_size <= 100 else 20
-        self.temperature = float(parameters["temperature"])
-        self.cooling_factor = float(parameters["cooling"])
-        self.temperature_tolerance = float(parameters["tolerance"])
+        self.temperature: float = float(self._parameters["temperature"])
+        self.cooling_factor: float = float(self._parameters["cooling"])
+        self.temperature_tolerance: float = float(self._parameters["tolerance"])
 
     def solve(self):
         best = Solution.random(self.instance)
@@ -199,9 +248,7 @@ class SimulatedAnnealing(Solver):
         while True:
             scores.append(best.score)
             self.temperature = self._cooling_schedule()
-            if math.isclose(
-                self.temperature, 0.0, abs_tol=self.temperature_tolerance
-            ):
+            if self.temperature <= self.temperature_tolerance:
                 break
 
             neighbor = best
@@ -244,15 +291,28 @@ class Genetic(Solver):
     Genetic algorithm approach to the slideshow problem.
     """
 
-    def __init__(self, instance: Instance, parameters: dict[str, Any]):
+    DEFAULT_PARAMETERS: dict[str, Any] = {
+        "population": 10,
+        "sample": 20,
+        "neighbors": 3,
+        "plateau": 2,
+    }
+
+    def __init__(
+        self,
+        instance: Instance,
+        parameters: dict[str, Any],
+    ):
         super().__init__(instance, parameters)
 
-        self.population_size: int = int(parameters["population"])
-        self.sample_size: int = int(parameters["sample"])
+        self.population_size: int = int(self._parameters["population"])
+        self.sample_size: int = int(self._parameters["sample"])
         self.neighbors: Optional[int] = (
-            None if len(instance.photos) <= 20 else int(parameters["neighbors"])
+            None
+            if len(instance.photos) <= 20
+            else int(self._parameters["neighbors"])
         )
-        self.plateau_limit: int = int(parameters["plateau"])
+        self.plateau_limit: int = int(self._parameters["plateau"])
 
     def solve(self):
         population = [
@@ -332,12 +392,10 @@ class Genetic(Solver):
 
 if __name__ == "__main__":
     from pathlib import Path
-
+    from core.problem import SlideshowProblem
     from core.statistics import Analyzer
 
     path = Path("instances/f.txt")
 
     instance = SlideshowProblem.load_instance(path)
     statistics = Analyzer.analyze(instance, Genetic, {})
-
-    print(f"Time: {statistics.time:.2f} s\nScore: {statistics.solution.score}")

@@ -125,7 +125,7 @@ function drawOptions() {
     }
     instanceSelect.value = state.instance || state.instances[0];
 
-    for (const algorithm of algorithms) {
+    for (const algorithm of state.algorithms) {
         // Let's use selects instead of options
         const option = document.createElement('option');
         option.value = algorithm.id;
