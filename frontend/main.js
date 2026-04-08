@@ -8,6 +8,7 @@ const runTabButton = document.querySelector('#run-tab');
 const noResultsSection = document.querySelector('#no-results');
 const noComparisonSection = document.querySelector('#no-comparison');
 const loadingSection = document.querySelector('#loading');
+const slideshowVisualizationSection = document.querySelector('#slideshow-visualization');
 const runResultSection = document.querySelector('#results');
 const runScore = document.querySelector('#run-score');
 const runTime = document.querySelector('#run-time');
@@ -156,6 +157,9 @@ function drawRunResult() {
     runScore.innerText = state.statistics.solution.score;
     runTime.innerText = state.statistics.time.toFixed(2);
 
+    const slideshow = state.statistics.solution.slideshow;
+    createSlideshowVisualization(slideshowVisualizationSection, slideshow);
+
     const points = getPoints(state.statistics.time, state.statistics.evolution);
     canvas = createLineChart(points);
 }
@@ -274,6 +278,17 @@ function getPoints(time, values) {
         x: times[i],
         y: v
     }));
+}
+
+function createSlideshowVisualization(container, slideshow) {
+    container.replaceChildren();
+
+    for (const slide of slideshow) {
+        const s = document.createElement('div');
+        if (slide.type === 'H') s.innerText = `Horizontal: ${slide.photo.tags.join(', ')}`;
+        else s.innerText = `Vertical: ${slide.left.tags.join(', ')} | ${slide.right.tags.join(', ')}`;
+        container.appendChild(s);
+    }
 }
 
 function createLineChart(points) {
