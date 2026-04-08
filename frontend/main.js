@@ -302,9 +302,8 @@ function createSlideshowVisualization(container, slideshow) {
         previous_tags = tags;
     }
 
-    console.log(transition_waste);
-
     // set colors for each slide based on the transition waste
+    let previous_color = new Color("#dedede");
     const no_waste_color = new Color("#dedede");
     const max_waste_color = new Color("#e77000");
     const color_range = no_waste_color.range(max_waste_color);
@@ -314,16 +313,16 @@ function createSlideshowVisualization(container, slideshow) {
         const proportional_waste = (waste / number_tags).toFixed(4);
 
         const s = document.createElement('div');
-        let color = color_range(proportional_waste).toString();
-        console.log(color);
+        let color = color_range(proportional_waste);
 
-        s.style.backgroundColor = color;
+        s.style.backgroundImage = `linear-gradient(to right, ${previous_color.toString()} 0%, ${color.toString()} 100%)`;
         container.appendChild(s);
+        previous_color = color;
     }
 
     // last slide
     const s = document.createElement('div');
-    s.style.backgroundColor = new Color("#dedede").toString();
+    s.style.backgroundImage = `linear-gradient(to right, ${previous_color.toString()} 0%, #dedede 100%)`;
     container.appendChild(s);
 }
 
