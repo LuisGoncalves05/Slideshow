@@ -286,7 +286,7 @@ function createSlideshowVisualization(container, slideshow) {
     // calculate the transition waste for each par of slidess
     let previous_tags = slideTags(slideshow[0]);
     let transition_waste = [];
-    let max_waste = 0;
+    let transition_tags = [];
     for (let i = 1; i < slideshow.length; i++) {
         const tags = slideTags(slideshow[i]);
         const tags_in_common = tags.filter(t => previous_tags.includes(t)).length;
@@ -298,23 +298,32 @@ function createSlideshowVisualization(container, slideshow) {
         const waste = max - min;
 
         transition_waste.push(waste);
-        if (waste > max_waste) max_waste = waste;
+        transition_tags.push(previous_tags.length + tags.length);
         previous_tags = tags;
     }
 
     console.log(transition_waste);
 
     // set colors for each slide based on the transition waste
-    let previous_color = 'rgb(255, 255, 255)';
-    for (waste of transition_waste) {
+    const no_waste_color = new Color("#dedede");
+    const max_waste_color = new Color("#e77000");
+    const color_range = no_waste_color.range(max_waste_color);
+    for (let i = 0; i < transition_waste.length; i++) {
+        const waste = transition_waste[i];
+        const number_tags = transition_tags[i];
+        const proportional_waste = (waste / number_tags).toFixed(4);
+
         const s = document.createElement('div');
-        s.innerText = waste;
+        let color = color_range(proportional_waste).toString();
+        console.log(color);
+
+        s.style.backgroundColor = color;
         container.appendChild(s);
     }
 
     // last slide
     const s = document.createElement('div');
-    s.innerText = transition_waste.pop();
+    s.style.backgroundColor = new Color("#dedede").toString();
     container.appendChild(s);
 }
 
