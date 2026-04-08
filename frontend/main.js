@@ -295,6 +295,7 @@ function createSlideshowVisualization(container, slideshow) {
     let previous_tags = slideTags(slideshow[0]);
     let transition_waste = [];
     let transition_tags = [];
+    let transition_tooltips = [];
     for (let i = 1; i < slideshow.length; i++) {
         const tags = slideTags(slideshow[i]);
         const tags_in_common = tags.filter(t => previous_tags.includes(t)).length;
@@ -307,6 +308,7 @@ function createSlideshowVisualization(container, slideshow) {
 
         transition_waste.push(waste);
         transition_tags.push(previous_tags.length + tags.length);
+        transition_tooltips.push(`<p><b>Transition from slide ${i - 1} to slide ${i}:</b> <br>${waste} wasted tags of ${tags_only_in_current + tags_only_in_previous} total tags</p><p>Tags in common: ${tags_in_common}<br>Tags only in slide ${i - 1}: ${tags_only_in_previous}<br>Tags only in slide ${i}: ${tags_only_in_current}</p>`);
         previous_tags = tags;
     }
 
@@ -325,6 +327,10 @@ function createSlideshowVisualization(container, slideshow) {
         let color = color_range(proportional_waste);
 
         s.style.backgroundImage = `linear-gradient(to right, ${previous_color.toString()} 0%, ${color.toString()} 100%)`;
+        s.dataset.bsToggle = 'tooltip';
+        s.dataset.bsPlacement = 'right';
+        s.dataset.bsHtml = 'true';
+        s.title = transition_tooltips[i];
         container.appendChild(s);
         previous_color = color;
     }
@@ -333,6 +339,9 @@ function createSlideshowVisualization(container, slideshow) {
     const s = document.createElement('div');
     s.style.backgroundImage = `linear-gradient(to right, ${previous_color.toString()} 0%, #dedede 100%)`;
     container.appendChild(s);
+
+    const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+    tooltipTriggerList.forEach(el => new bootstrap.Tooltip(el));
 }
 
 function slideTags(slide) {
@@ -427,6 +436,3 @@ function createDoubleLineChart(points1, points2) {
         }
     });
 }
-
-const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-tooltipTriggerList.forEach(el => new bootstrap.Tooltip(el));
