@@ -27,6 +27,7 @@ const algorithms = [
                 id: 'temperature',
                 name: 'Initial Temperature',
                 type: 'number',
+                step: 'any',
                 default: 25
             }, {
                 id: 'cooling',

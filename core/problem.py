@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import random
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
@@ -217,7 +218,7 @@ class Solution:
         """
 
         ls = len(slideshow) - 1
-        if (start < 0 or end < 0 or start > ls or end > ls):
+        if start < 0 or end < 0 or start > ls or end > ls:
             return 0
 
         delta = 0
@@ -289,9 +290,11 @@ class Solution:
         Returns a new solution by swapping the slides at indices a and b.
         """
 
-        result = self.slideshow.copy()
-
-        result[a], result[b] = result[b], result[a]
+        result = (
+            self.slideshow[:a]
+            + self.slideshow[a : b + 1][::-1]
+            + self.slideshow[b + 1 :]
+        )
 
         score = (
             self.score
