@@ -251,23 +251,12 @@ class SimulatedAnnealing(Solver):
             if self.temperature <= self.temperature_tolerance:
                 break
 
-            neighbor = best
-
-            # Perform a mutation in the neighbor
-            vertical = random.choice([True, False])
-            if vertical:
-                swaps = neighbor.swap_n_vertical(1)
-            else:
-                swaps = neighbor.swap_n_slides(1)
-
-            if len(swaps) == 0:  # no valid swap in instance
+            if not (result := best.neighbors(1)):  # no valid swap in instance
                 continue
 
-            neighbor = swaps[0]
+            neighbor = result[0]
 
-            delta = neighbor.score - best.score
-
-            if delta > 0:
+            if (delta := neighbor.score - best.score) > 0:
                 # a better solution is always accepted
                 best = neighbor
             else:
