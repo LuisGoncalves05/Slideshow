@@ -283,12 +283,44 @@ function getPoints(time, values) {
 function createSlideshowVisualization(container, slideshow) {
     container.replaceChildren();
 
-    for (const slide of slideshow) {
+    // calculate the transition waste for each par of slidess
+    let previous_tags = slideTags(slideshow[0]);
+    let transition_waste = [];
+    let max_waste = 0;
+    for (let i = 1; i < slideshow.length; i++) {
+        const tags = slideTags(slideshow[i]);
+        const tags_in_common = tags.filter(t => previous_tags.includes(t)).length;
+        const tags_only_in_previous = previous_tags.filter(t => !tags.includes(t)).length;
+        const tags_only_in_current = tags.filter(t => !previous_tags.includes(t)).length;
+
+        const max = Math.max(tags_in_common, tags_only_in_previous, tags_only_in_current);
+        const min = Math.min(tags_in_common, tags_only_in_previous, tags_only_in_current);
+        const waste = max - min;
+
+        transition_waste.push(waste);
+        if (waste > max_waste) max_waste = waste;
+        previous_tags = tags;
+    }
+
+    console.log(transition_waste);
+
+    // set colors for each slide based on the transition waste
+    let previous_color = 'rgb(255, 255, 255)';
+    for (waste of transition_waste) {
         const s = document.createElement('div');
-        if (slide.type === 'H') s.innerText = `Horizontal: ${slide.photo.tags.join(', ')}`;
-        else s.innerText = `Vertical: ${slide.left.tags.join(', ')} | ${slide.right.tags.join(', ')}`;
+        s.innerText = waste;
         container.appendChild(s);
     }
+
+    // last slide
+    const s = document.createElement('div');
+    s.innerText = transition_waste.pop();
+    container.appendChild(s);
+}
+
+function slideTags(slide) {
+    if (slide.type === 'H') return slide.photo.tags;
+    return [...slide.left.tags, ...slide.right.tags];
 }
 
 function createLineChart(points) {

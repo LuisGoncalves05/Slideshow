@@ -145,7 +145,20 @@ section#statistics {
     }
 }
 
+#slideshow-visualization {
+    
+    h6:has(+ &) {
+        margin: 2em 0;
+    }
+    
+    width: 100%;
+    display: flex;
+    justify-content: center;
 
+    div {
+        width: 100%;
+    }
+}
 
 canvas {
     max-height: 20em;
