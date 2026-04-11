@@ -2,12 +2,14 @@
 <html>
 
     <head>
+        <script src="https://colorjs.io/dist/color.global.js" defer></script>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.umd.js" crossorigin="anonymous" defer></script>
+        <script src="https://unpkg.com/@popperjs/core@2"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
         <script src="socket.js" defer></script>
         <script src="algorithms.js" defer></script>
         <script src="state.js" defer></script>
         <script src="main.js" defer></script>
-        <script src="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.umd.js" crossorigin="anonymous" defer></script>
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
         <link rel="stylesheet" href="bootstrap.css">
         <link rel="stylesheet" href="style.css">
 
@@ -64,6 +66,13 @@
                 <p>Final Score: <span class="fw-bold" id="run-score"></span></p>
                 <p>Time: <span class="fw-bold" id="run-time"></span> seconds</p>
                 <canvas id="run-evolution"></canvas>
+                <h3 class="h6"></h3>
+                <article id="slideshow-visualization"></article>
+                <label for="slideshow-visualization">
+                    <p>No wasted tags in transition</p>
+                    <div id="gradient-label"></div>
+                    <p>All tags wasted in transition</p>
+                </label>
                 <button class="btn btn-secondary" id="download">Download Results</button>
             </div>
             <div id="no-comparison">

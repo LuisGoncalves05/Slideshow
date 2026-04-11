@@ -8,6 +8,9 @@ const runTabButton = document.querySelector('#run-tab');
 const noResultsSection = document.querySelector('#no-results');
 const noComparisonSection = document.querySelector('#no-comparison');
 const loadingSection = document.querySelector('#loading');
+const slideshowVisualizationSection = document.querySelector('#slideshow-visualization');
+const slideshowVisualizationText = document.querySelector('h3:has(+ #slideshow-visualization)');
+const slideshowVisualizationGradientLabel = document.querySelector('#gradient-label');
 const runResultSection = document.querySelector('#results');
 const runScore = document.querySelector('#run-score');
 const runTime = document.querySelector('#run-time');
@@ -156,6 +159,9 @@ function drawRunResult() {
     runScore.innerText = state.statistics.solution.score;
     runTime.innerText = state.statistics.time.toFixed(2);
 
+    const slideshow = state.statistics.solution.slideshow;
+    createSlideshowVisualization(slideshowVisualizationSection, slideshow);
+
     const points = getPoints(state.statistics.time, state.statistics.evolution);
     canvas = createLineChart(points);
 }
@@ -274,6 +280,73 @@ function getPoints(time, values) {
         x: times[i],
         y: v
     }));
+}
+
+function createSlideshowVisualization(container, slideshow) {
+    container.replaceChildren();
+    if (slideshow.length > 100) {
+        slideshowVisualizationText.innerText = 'Slideshow Visualization is not available for slideshows with more than 100 slides.';
+        return; 
+    } else {
+        slideshowVisualizationText.innerText = 'Slideshow Visualization of Final Solution:';
+    }
+
+    // calculate the transition waste for each par of slidess
+    let previous_tags = slideTags(slideshow[0]);
+    let transition_waste = [];
+    let transition_tags = [];
+    let transition_tooltips = [];
+    for (let i = 1; i < slideshow.length; i++) {
+        const tags = slideTags(slideshow[i]);
+        const tags_in_common = tags.filter(t => previous_tags.includes(t)).length;
+        const tags_only_in_previous = previous_tags.filter(t => !tags.includes(t)).length;
+        const tags_only_in_current = tags.filter(t => !previous_tags.includes(t)).length;
+
+        const max = Math.max(tags_in_common, tags_only_in_previous, tags_only_in_current);
+        const min = Math.min(tags_in_common, tags_only_in_previous, tags_only_in_current);
+        const waste = max - min;
+
+        transition_waste.push(waste);
+        transition_tags.push(previous_tags.length + tags.length);
+        transition_tooltips.push(`<p><b>Transition from slide ${i - 1} to slide ${i}:</b> <br>${waste} wasted tags of ${tags_only_in_current + tags_only_in_previous} total tags</p><p>Tags in common: ${tags_in_common}<br>Tags only in slide ${i - 1}: ${tags_only_in_previous}<br>Tags only in slide ${i}: ${tags_only_in_current}</p>`);
+        previous_tags = tags;
+    }
+
+    // set colors for each slide based on the transition waste
+    let previous_color = new Color("#dedede");
+    const no_waste_color = new Color("#dedede");
+    const max_waste_color = new Color("#e77000");
+    slideshowVisualizationGradientLabel.style.backgroundImage = `linear-gradient(to right, ${no_waste_color.toString()} 0%, ${max_waste_color.toString()} 100%)`;
+    const color_range = no_waste_color.range(max_waste_color);
+    for (let i = 0; i < transition_waste.length; i++) {
+        const waste = transition_waste[i];
+        const number_tags = transition_tags[i];
+        const proportional_waste = (waste / number_tags).toFixed(4);
+
+        const s = document.createElement('div');
+        let color = color_range(proportional_waste);
+
+        s.style.backgroundImage = `linear-gradient(to right, ${previous_color.toString()} 0%, ${color.toString()} 100%)`;
+        s.dataset.bsToggle = 'tooltip';
+        s.dataset.bsPlacement = 'right';
+        s.dataset.bsHtml = 'true';
+        s.title = transition_tooltips[i];
+        container.appendChild(s);
+        previous_color = color;
+    }
+
+    // last slide
+    const s = document.createElement('div');
+    s.style.backgroundImage = `linear-gradient(to right, ${previous_color.toString()} 0%, #dedede 100%)`;
+    container.appendChild(s);
+
+    const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+    tooltipTriggerList.forEach(el => new bootstrap.Tooltip(el));
+}
+
+function slideTags(slide) {
+    if (slide.type === 'H') return slide.photo.tags;
+    return [...slide.left.tags, ...slide.right.tags];
 }
 
 function createLineChart(points) {
