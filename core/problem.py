@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import random
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
@@ -263,7 +264,15 @@ class Solution:
         # To ensure a fair distribution of the use of the two neighbor
         # functions, we calculate the amount of slides that can be swapped using
         # swap slide and swap vertical and pick the number of neighbors
-        # according to each proportion.
+        # according to each proportion. If there is only one neighbor, though,
+        # we randomly generate slide or vertical swaps.
+
+        if n == 1:
+            if random.random() < both / total:
+                return self.swap_n_slides(1)
+            else:
+                return self.swap_n_vertical(1)
+
         part = int(both / total * n)
         return self.swap_n_slides(part) + self.swap_n_vertical(n - part)
 
