@@ -41,7 +41,7 @@ section#options {
                 margin-top: 0.5em;
             }
 
-            + fieldset {
+            +fieldset {
                 border-top: 1px solid var(--surface-variant);
             }
         }
@@ -57,7 +57,8 @@ section#statistics {
     grid-area: results;
     background-color: var(--surface-variant);
 
-    #no-results, #no-comparison {
+    #no-results,
+    #no-comparison {
         height: 100%;
         width: 100%;
         display: flex;
@@ -111,6 +112,7 @@ section#statistics {
                 flex: 1;
                 text-align: right;
             }
+
             #algorithm-2 {
                 color: var(--second-color);
                 flex: 1;
@@ -120,6 +122,7 @@ section#statistics {
         .comparison-stats {
             display: flex;
             width: 100%;
+
             span {
                 flex-grow: 1;
                 padding: 0 1em;
@@ -131,6 +134,7 @@ section#statistics {
                     color: var(--first-color);
                     text-align: right;
                 }
+
                 &:last-child {
                     border-left: 1px solid var(--text-weak);
                     color: var(--second-color);

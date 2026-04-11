@@ -1,9 +1,7 @@
 from __future__ import annotations
-
 from dataclasses import dataclass
 from time import time
 from typing import Any
-
 from core.problem import Instance, Solution
 from core.solvers import Solver
 
@@ -17,7 +15,7 @@ class Analyzer:
     def analyze(
         instance: Instance,
         solver_type: type[Solver],
-        parameters: dict[str, Any],
+        parameters: dict[str, Any] = {},
     ):
         """
         Generates statistics by running the solver until a final solution is

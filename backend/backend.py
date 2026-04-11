@@ -2,9 +2,7 @@ import asyncio
 import json
 from pathlib import Path
 from typing import Any
-
 from websockets.asyncio.server import ServerConnection, serve
-
 from core.problem import Instance, SlideshowProblem
 from core.solvers import Solver
 from core.statistics import Analyzer, Statistics

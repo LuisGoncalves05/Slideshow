@@ -10,14 +10,13 @@ async function getOptions() {
     state = {
         name: 'options',
         instances: response.instances,
-        algorithms
+        algorithms: response.algorithms
     }
 
     draw();
 }
 
 async function run(instance, algorithm) {
-
     state = {
         name: 'running',
         instances: state.instances,

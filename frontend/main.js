@@ -128,7 +128,7 @@ function drawOptions() {
     }
     instanceSelect.value = state.instance || state.instances[0];
 
-    for (const algorithm of algorithms) {
+    for (const algorithm of state.algorithms) {
         // Let's use selects instead of options
         const option = document.createElement('option');
         option.value = algorithm.id;
@@ -256,7 +256,7 @@ function getPoints(time, values) {
     }
 
     if (length > 100) {
-        // downsample to 100 points for better performance
+        // Downsample to 100 points for better performance
         const step = Math.ceil(length / 100);
         const lastIndex = data[data.length - 1];
 
