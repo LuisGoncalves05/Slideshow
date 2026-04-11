@@ -316,9 +316,13 @@ class Genetic(Solver):
             for i in range(0, self.population_size, 2):
                 a, b = population[i].crossover(population[i + 1])
                 if random.random() < self.mutation_probability:
-                    a = a.neighbors(1)[0]
+                    neighbors = a.neighbors(1)
+                    if len(neighbors) > 0:
+                        a = neighbors[0]
                 if random.random() < self.mutation_probability:
-                    b = b.neighbors(1)[0]
+                    neighbors = b.neighbors(1)
+                    if len(neighbors) > 0:
+                        b = neighbors[0]
 
                 offspring.extend([a, b])
 
