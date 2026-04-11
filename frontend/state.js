@@ -2,6 +2,7 @@ let state = {
     name: 'loading'
 };
 
+// Send an option request and draw screen accordingly.
 async function getOptions() {
     const response = await backend({
         type: 'option-request'
@@ -16,6 +17,7 @@ async function getOptions() {
     draw();
 }
 
+// Send a run request and draw screen accordingly.
 async function run(instance, algorithm) {
     state = {
         name: 'running',

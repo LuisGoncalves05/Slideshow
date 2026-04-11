@@ -15,9 +15,9 @@ async function waitForWebSocket() {
 }
 
 async function backend(data) {
-    // Create a promise that will resolve when the answer is received
+    // Create a promise that will resolve when the answer is received.
     const messagePromise = new Promise((resolve) => {
-        // Single-use message handler
+        // Single-use message handler.
         ws.onmessage = (e) => {
             const data = JSON.parse(e.data);
             if (data.type === 'error') console.error(data.message);
@@ -26,9 +26,9 @@ async function backend(data) {
         };
     });
 
-    // Send the data to the server
+    // Send the data to the server.
     ws.send(JSON.stringify(data));
 
-    // Wait for the message to be received and return the result
+    // Wait for the message to be received and return the result.
     return await messagePromise;
 }

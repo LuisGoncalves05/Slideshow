@@ -4,7 +4,6 @@ import re
 from abc import ABC, abstractmethod
 from itertools import permutations
 from typing import Any, Generator, Optional
-
 from core.problem import (
     HorizontalSlide,
     Instance,
@@ -19,11 +18,15 @@ class Solver(ABC):
     Represents a strategy for solving a problem.
     """
 
+    # Keeps track of each type of solver by a str identifier.
     _registry: dict[str, type["Solver"]] = {}
+
+    # Keeps track of each solver's default parameters.
     _defaults: dict[str, dict[str, Any]] = {}
 
     def __init__(self, instance: Instance, parameters: dict[str, Any] = {}):
         self.instance = instance
+        # Start with default parameters and override them with the provided values.
         self._parameters: dict[str, Any] = {
             **self._defaults[self.__class__.__name__],
             **parameters,
@@ -60,6 +63,12 @@ class Solver(ABC):
             ]
 
             def pascal_to_spaced(name: str) -> str:
+                """
+                Converts a PascalCase string to a space separated string.
+                E.g. "PascalCaseString" to "Pascal Case String".
+                """
+
+                # Match if not at the first character and next character is uppercase.
                 return re.sub(r"(?<!^)(?=[A-Z])", " ", name)
 
             result.append(
@@ -109,6 +118,7 @@ class BruteForce(Solver):
     def solve(self):
         solutions = self._generate()
         best = max(solutions, key=lambda solution: solution.score)
+        # Solutions that lead to best are all solutions.
         scores = [solution.score for solution in solutions]
         return best, scores
 
@@ -151,9 +161,10 @@ class BruteForce(Solver):
 
         for v in permutations(vertical):
             for h in permutations(horizontal):
+                horizontal_slides = [HorizontalSlide(p) for p in h]
+                # Pair consecutive vertical photos.
                 pairs = zip(v[::2], v[1::2])
                 vertical_slides = [VerticalSlide(*p) for p in pairs]
-                horizontal_slides = [HorizontalSlide(p) for p in h]
                 solutions.extend(
                     Solution(i)
                     for i in self._join(horizontal_slides, vertical_slides)
@@ -179,10 +190,12 @@ class HillClimbing(Solver):
     ):
         super().__init__(instance, parameters)
         instance_size = len(self.instance.photos)
-        self.neighbors_generated: Optional[int] = (
+        # Use stochastic neighbor exploration, except in small instances where
+        # it is not required.
+        self.num_neighbors: Optional[int] = (
             None if instance_size <= 20 else int(self._parameters["neighbors"])
         )
-        self.random_restarts: int = int(self._parameters["restarts"])
+        self.random_restarts = int(self._parameters["restarts"])
 
     def solve(self):
         best, scores = self._solve_single()
@@ -202,19 +215,24 @@ class HillClimbing(Solver):
         Executes one run of the random restart Hill-climbing algorithm.
         """
 
+        # Start from a  random solution.
         best = Solution.random(self.instance)
         scores: list[int] = []
 
         while True:
             scores.append(best.score)
-            neighbors = best.neighbors(self.neighbors_generated)
 
+            # Stochastically explore neighbors.
+            neighbors = best.neighbors(self.num_neighbors)
+
+            # Move to any improving neighbor.
             changed = False
             for neighbor in neighbors:
                 if neighbor.score > best.score:
                     best = neighbor
                     changed = True
 
+            # If no neighbor has a higher score return current best solution.
             if not changed:
                 break
 
@@ -249,19 +267,23 @@ class SimulatedAnnealing(Solver):
         while True:
             scores.append(best.score)
             self.temperature = self._cooling_schedule()
+
+            # Stop when the temperature is low enough.
             if self.temperature <= self.temperature_tolerance:
                 break
 
-            if not (result := best.neighbors(1)):  # no valid swap in instance
+            # No valid swap in instance.
+            if not (result := best.neighbors(1)):
                 continue
 
             neighbor = result[0]
 
             if (delta := neighbor.score - best.score) > 0:
-                # a better solution is always accepted
+                # A better solution is always accepted.
                 best = neighbor
             else:
-                # worse solution is accepted with a certain probability
+                # Worse solution is accepted with some small probability that
+                # decreases with time as temperature decreases.
                 probability = math.exp(delta / self.temperature)
                 if random.random() < probability:
                     best = neighbor
@@ -294,11 +316,10 @@ class Genetic(Solver):
         parameters: dict[str, Any],
     ):
         super().__init__(instance, parameters)
-
-        self.population_size: int = int(self._parameters["population"])
-        self.sample_size: int = int(self._parameters["sample"])
-        self.plateau_limit: int = int(self._parameters["plateau"])
-        self.mutation_probability: float = float(self._parameters["mutation"])
+        self.population_size = int(self._parameters["population"])
+        self.sample_size = int(self._parameters["sample"])
+        self.plateau_limit = int(self._parameters["plateau"])
+        self.mutation_probability = float(self._parameters["mutation"])
 
     def solve(self):
         population = [
@@ -309,9 +330,14 @@ class Genetic(Solver):
         scores = [best.score]
         iterations_without_improvement = 0
 
+        # Mutate solutions until these yield no improvement for plateau_limit
+        # iterations.
         while iterations_without_improvement < self.plateau_limit:
             iterations_without_improvement += 1
 
+            # Generate offspring by crossover of adjacent population pairs.
+            # Then, stochastically mutate them with a random neighbor with
+            # probability mutation_probability.
             offspring: list[Solution] = []
             for i in range(0, self.population_size, 2):
                 a, b = population[i].crossover(population[i + 1])
@@ -326,11 +352,14 @@ class Genetic(Solver):
 
                 offspring.extend([a, b])
 
+            # New generation derived via tournament selection from older
+            # generation and their offspring.
             population = self._tournament_select(
                 population + offspring,
                 self.sample_size,
             )
 
+            # Keep track of the best solution from the new population.
             candidate = max(population, key=lambda solution: solution.score)
             if best.score < candidate.score:
                 best = candidate
@@ -341,6 +370,7 @@ class Genetic(Solver):
         return best, scores
 
     def _roulette_select(self, population: list[Solution]):
+        # TODO comment me
         minimum = min(solution.score for solution in population)
         scores = [solution.score - minimum + 1 for solution in population]
         total = sum(scores)
@@ -350,16 +380,8 @@ class Genetic(Solver):
             for _ in range(self.population_size)
         ]
 
-    def _tournament_select(self, population: list[Solution], k: int):
-        result: list[Solution] = []
-
-        for _ in range(self.population_size):
-            choices = random.sample(population, k)
-            result.append(max(choices, key=lambda solution: solution.score))
-
-        return result
-
     def _choose(self, population: list[Solution], scores: list[float]):
+        # TODO comment me
         target = random.random()
         total = 0
 
@@ -372,10 +394,20 @@ class Genetic(Solver):
         # imprecisions.
         raise ValueError("Sum of all scores is less than the target value.")
 
+    def _tournament_select(self, population: list[Solution], k: int):
+        # TODO comment me
+        result: list[Solution] = []
 
+        for _ in range(self.population_size):
+            choices = random.sample(population, k)
+            result.append(max(choices, key=lambda solution: solution.score))
+
+        return result
+
+
+# For testing purposes.
 if __name__ == "__main__":
     from pathlib import Path
-
     from core.problem import SlideshowProblem
     from core.statistics import Analyzer
 
