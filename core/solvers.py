@@ -283,9 +283,9 @@ class Genetic(Solver):
 
     DEFAULT_PARAMETERS: dict[str, Any] = {
         "population": 10,
-        "sample": 20,
-        "neighbors": 3,
-        "plateau": 2,
+        "sample": 2,
+        "mutation": 0.5,
+        "plateau": 5,
     }
 
     def __init__(
@@ -297,12 +297,8 @@ class Genetic(Solver):
 
         self.population_size: int = int(self._parameters["population"])
         self.sample_size: int = int(self._parameters["sample"])
-        self.neighbors: Optional[int] = (
-            None
-            if len(instance.photos) <= 20
-            else int(self._parameters["neighbors"])
-        )
         self.plateau_limit: int = int(self._parameters["plateau"])
+        self.mutation_probability: float = float(self._parameters["mutation"])
 
     def solve(self):
         population = [
@@ -319,18 +315,12 @@ class Genetic(Solver):
             offspring: list[Solution] = []
             for i in range(0, self.population_size, 2):
                 a, b = population[i].crossover(population[i + 1])
+                if random.random() < self.mutation_probability:
+                    a = a.neighbors(1)[0]
+                if random.random() < self.mutation_probability:
+                    b = b.neighbors(1)[0]
 
-                try:
-                    an = a.neighbors(self.neighbors)
-                except ValueError:
-                    an = a.neighbors()
-
-                try:
-                    bn = b.neighbors(self.neighbors)
-                except ValueError:
-                    bn = b.neighbors()
-
-                offspring.extend([a, b] + an + bn)
+                offspring.extend([a, b])
 
             population = self._tournament_select(
                 population + offspring,
@@ -338,7 +328,6 @@ class Genetic(Solver):
             )
 
             candidate = max(population, key=lambda solution: solution.score)
-
             if best.score < candidate.score:
                 best = candidate
                 iterations_without_improvement = 0
