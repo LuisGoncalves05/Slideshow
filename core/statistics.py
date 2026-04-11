@@ -52,6 +52,10 @@ class Statistics:
     evolution: list[int]
 
     def json(self) -> dict[str, Any]:
+        """
+        Returns the json representation of statistics.
+        """
+                
         return {
             "algorithm": self.algorithm,
             "time": self.time,

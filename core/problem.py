@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import random
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
@@ -8,6 +7,7 @@ from pathlib import Path
 from pprint import pformat
 from typing import Any, Optional, cast
 
+# A seed is used to ensure that stochastic algorithm results are reproducible.
 random.seed(42)
 
 
@@ -103,6 +103,14 @@ class Slide(ABC):
 
         pass
 
+    @abstractmethod
+    def __str__(self) -> str:
+        """
+        Returns the string representation of a slide.
+        """
+
+        pass
+
 
 @dataclass
 class HorizontalSlide(Slide):
@@ -136,6 +144,7 @@ class VerticalSlide(Slide):
 
     def __post_init__(self):
         # Improves performance.
+        # Can't change left or right components without recalculating.
         self._tags = self.left.tags | self.right.tags
 
     def tags(self):
@@ -178,8 +187,8 @@ class Solution:
     @staticmethod
     def _score_left(slideshow: list[Slide], index: int) -> int:
         """
-        Scores the transition from slideshow[index -1] to slideshow[index].
-        Returns 0 if no left neighbor.
+        Scores the transition from slideshow[index - 1] to slideshow[index].
+        Returns 0 if there is no left neighbor.
         """
 
         if index == 0:
@@ -198,7 +207,7 @@ class Solution:
     def _score_right(slideshow: list[Slide], index: int) -> int:
         """
         Scores the transition from slideshow[index] to slideshow[index + 1].
-        Returns 0 if no right neighbor.
+        Returns 0 if there is no right neighbor.
         """
 
         if index >= len(slideshow) - 1:
@@ -220,6 +229,7 @@ class Solution:
         """
 
         ls = len(slideshow) - 1
+        # When out of bounds return 0 as a safety net.
         if start < 0 or end < 0 or start > ls or end > ls:
             return 0
 
@@ -278,9 +288,12 @@ class Solution:
 
     def _generate_pairs(self, n: int, r: int) -> set[tuple[int, int]]:
         """
-        Generates n pairs of indices from a range of r elements.
+        Generates n random unique unordered pairs of indices from a range of r
+        elements. E.g. (0, 1) is treated as being equal to (1, 0).
         """
 
+        # Validate that n is within the number of possible unique unordered
+        # pairs and is at least 1.
         if n < 1 or n > ((r - 1) * r) / 2:
             return set()
 
@@ -307,6 +320,10 @@ class Solution:
             + self.slideshow[b + 1 :]
         )
 
+        # Update total score by removing old contribution and adding new one.
+        # Avoids full recomputation of the score per swap. Works when slides are
+        # adjacent because their common transition has the same score before and
+        # after the swap.
         score = (
             self.score
             - self._score_slide(self.slideshow, a)
@@ -332,7 +349,7 @@ class Solution:
 
     def swap_n_slides(self, n: int):
         """
-        Creates n mutations of the original solution by swapping two random
+        Creates n random mutations of the original solution by swapping two random
         slides.
         """
 
@@ -341,33 +358,40 @@ class Solution:
 
     def _swap_vertical(self, a: int, b: int):
         """
-        Returns a new solution by swapping the slides at vertical indices a and
-        b.
+        Returns a new solution by swapping the right photo components of the
+        slides at vertical indices a and b.
         """
 
         slideshow = self.slideshow
         result = slideshow.copy()
 
-        slideshow_a = self.vertical_indices[a]
-        slideshow_b = self.vertical_indices[b]
-        left = self.slideshow[slideshow_a]
-        right = self.slideshow[slideshow_b]
+        # Get the slideshow indices of a and b.
+        a_idx = self.vertical_indices[a]
+        b_idx = self.vertical_indices[b]
 
-        assert isinstance(left, VerticalSlide)
-        assert isinstance(right, VerticalSlide)
+        slide_a = slideshow[a_idx]
+        slide_b = slideshow[b_idx]
 
-        result[slideshow_a] = VerticalSlide(left.left, right.right)
-        result[slideshow_b] = VerticalSlide(right.left, left.right)
+        # Both slides need to be Vertical.
+        assert isinstance(slide_a, VerticalSlide)
+        assert isinstance(slide_b, VerticalSlide)
 
-        score = self._score_slide
-        old = score(slideshow, slideshow_a) + score(slideshow, slideshow_b)
-        new = score(result, slideshow_a) + score(result, slideshow_b)
+        # Recombine vertical slides.
+        result[a_idx] = VerticalSlide(slide_a.left, slide_b.right)
+        result[b_idx] = VerticalSlide(slide_b.left, slide_a.right)
 
-        if abs(slideshow_a - slideshow_b) == 1:
-            # Subtract the overlapping transition in both old and new.
-            old -= self._score_right(self.slideshow, slideshow_a)
-            new -= self._score_right(result, slideshow_a)
+        score_fn = self._score_slide
+        old = score_fn(slideshow, a_idx) + score_fn(slideshow, b_idx)
+        new = score_fn(result, a_idx) + score_fn(result, b_idx)
 
+        # If slides are adjacent, their common transition is counted twice.
+        # Remove the duplicated contribution.
+        if abs(a_idx - b_idx) == 1:
+            old -= self._score_right(slideshow, a_idx)
+            new -= self._score_right(result, a_idx)
+
+        # Update result score by removing old contribution and adding new one.
+        # Avoids full recomputation of the score per swap.
         score = self.score - old + new
 
         assert score == Solution(result).score
@@ -389,7 +413,7 @@ class Solution:
 
     def swap_n_vertical(self, n: int):
         """
-        Creates n mutations of the original solution by swapping two vertical
+        Creates n random mutations of the original solution by swapping two vertical
         slides.
         """
 
@@ -397,6 +421,9 @@ class Solution:
         return [self._swap_vertical(*p) for p in pairs]
 
     def crossover(self, other: Solution):
+        """
+        # TODO comment me
+        """
         slideshow = self.slideshow
         length = len(slideshow)
 
@@ -548,12 +575,15 @@ class Solution:
             if photo.orientation == Orientation.VERTICAL
         ]
 
-        random.shuffle(vertical)
         horizontal_slides = [HorizontalSlide(photo) for photo in horizontal]
+
+        random.shuffle(vertical)
+        # Pair consecutive vertical photos after shuffling.
         vertical_pairs = zip(vertical[::2], vertical[1::2])
         vertical_slides = [VerticalSlide(*p) for p in vertical_pairs]
 
         slideshow: list[Slide] = list(horizontal_slides + vertical_slides)
+        # Shuffle vertical and horizontal slides.
         random.shuffle(slideshow)
 
         return Solution(slideshow)
@@ -569,6 +599,10 @@ class Solution:
         }
 
     def __str__(self):
+        """
+        Returns the string representation of a solution.
+        """
+
         return str(self.slideshow)
 
 

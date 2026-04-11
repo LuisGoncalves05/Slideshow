@@ -129,7 +129,6 @@ function drawOptions() {
     instanceSelect.value = state.instance || state.instances[0];
 
     for (const algorithm of state.algorithms) {
-        // Let's use selects instead of options
         const option = document.createElement('option');
         option.value = algorithm.id;
         option.innerText = algorithm.name;
@@ -218,7 +217,6 @@ function downloadResults() {
 
     // This is a little trick to trigger the download of the content. We create
     // a temporary anchor that points to the file and force a download.
-
     const blob = new Blob([content], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
 
@@ -231,7 +229,7 @@ function downloadResults() {
     document.body.removeChild(a);
 }
 
-// Value used to indicate different runs of algorithms with restarts
+// Value used to indicate different runs of algorithms with restarts.
 const SENTINEL = -1;
 
 function getPoints(time, values) {
@@ -256,7 +254,7 @@ function getPoints(time, values) {
     }
 
     if (length > 100) {
-        // Downsample to 100 points for better performance
+        // Downsample to 100 points for better performance.
         const step = Math.ceil(length / 100);
         const lastIndex = data[data.length - 1];
 
@@ -286,12 +284,12 @@ function createSlideshowVisualization(container, slideshow) {
     container.replaceChildren();
     if (slideshow.length > 100) {
         slideshowVisualizationText.innerText = 'Slideshow Visualization is not available for slideshows with more than 100 slides.';
-        return; 
+        return;
     } else {
         slideshowVisualizationText.innerText = 'Slideshow Visualization of Final Solution:';
     }
 
-    // calculate the transition waste for each par of slidess
+    // Calculate the transition waste for each pair of slides.
     let previous_tags = slideTags(slideshow[0]);
     let transition_waste = [];
     let transition_tags = [];
@@ -312,7 +310,7 @@ function createSlideshowVisualization(container, slideshow) {
         previous_tags = tags;
     }
 
-    // set colors for each slide based on the transition waste
+    // Set colors for each slide based on the transition waste.
     let previous_color = new Color("#dedede");
     const no_waste_color = new Color("#dedede");
     const max_waste_color = new Color("#e77000");
@@ -335,7 +333,7 @@ function createSlideshowVisualization(container, slideshow) {
         previous_color = color;
     }
 
-    // last slide
+    // Last slide.
     const s = document.createElement('div');
     s.style.backgroundImage = `linear-gradient(to right, ${previous_color.toString()} 0%, #dedede 100%)`;
     container.appendChild(s);
@@ -408,8 +406,8 @@ function createDoubleLineChart(points1, points2) {
                 label: 'Algorithm 2',
                 data: points2,
                 spanGaps: false,
-                borderColor: '#d47a27', // mikra orange
-                backgroundColor: '#d47a27', // mikra orange
+                borderColor: '#d47a27',
+                backgroundColor: '#d47a27',
             }]
         },
         options: {
