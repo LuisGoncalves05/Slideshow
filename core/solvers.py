@@ -1,9 +1,10 @@
 import math
 import random
+import re
 from abc import ABC, abstractmethod
 from itertools import permutations
 from typing import Any, Generator, Optional
-import re
+
 from core.problem import (
     HorizontalSlide,
     Instance,
@@ -53,7 +54,7 @@ class Solver(ABC):
                     "name": key.replace("_", " ").title(),
                     "type": "number",
                     "default": value,
-                    "step": (0.00001 if isinstance(value, float) else 1),
+                    "step": (0.0000001 if isinstance(value, float) else 1),
                 }
                 for key, value in params.items()
             ]
@@ -381,6 +382,7 @@ class Genetic(Solver):
 
 if __name__ == "__main__":
     from pathlib import Path
+
     from core.problem import SlideshowProblem
     from core.statistics import Analyzer
 
