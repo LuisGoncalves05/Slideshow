@@ -227,9 +227,9 @@ class SimulatedAnnealing(Solver):
     """
 
     DEFAULT_PARAMETERS: dict[str, Any] = {
-        "temperature": 25,
-        "cooling": 0.99,
-        "tolerance": 1e-3,
+        "temperature": 1,
+        "cooling": 0.9999,
+        "tolerance": 0.5,
     }
 
     def __init__(
@@ -282,10 +282,10 @@ class Genetic(Solver):
     """
 
     DEFAULT_PARAMETERS: dict[str, Any] = {
-        "population": 10,
-        "sample": 2,
-        "mutation": 0.5,
-        "plateau": 5,
+        "population": 40,
+        "sample": 4,
+        "mutation": 0.2,
+        "plateau": 20,
     }
 
     def __init__(
