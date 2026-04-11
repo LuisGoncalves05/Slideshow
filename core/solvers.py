@@ -227,7 +227,7 @@ class SimulatedAnnealing(Solver):
     """
 
     DEFAULT_PARAMETERS: dict[str, Any] = {
-        "temperature": 1,
+        "temperature": 1.0,
         "cooling": 0.9999,
         "tolerance": 0.5,
     }
