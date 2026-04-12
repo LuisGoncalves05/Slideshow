@@ -18,4 +18,6 @@ cd frontend
 python -u -m http.server 8000 > frontend.log 2>&1 &
 FRONTEND_PID=$!
 
+echo "live at http://localhost:8000"
+
 wait
