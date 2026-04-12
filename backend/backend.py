@@ -9,6 +9,13 @@ from core.statistics import Analyzer, Statistics
 
 
 async def handler(websocket: ServerConnection):
+    """
+    Function that handles requests from the frontend.
+    In case of option, returns the available algorithms.
+    In case of run, runs the desired algorithm and returns the associated
+    statistics.
+    """
+
     async for message in websocket:
         data = json.loads(message)
 
@@ -44,17 +51,21 @@ async def handler(websocket: ServerConnection):
             raise e
 
 
-async def main():
-    async with serve(handler, "localhost", 8765) as server:
-        print("Server running on ws://localhost:8765.")
-        await server.serve_forever()
-
-
 def instances():
+    """
+    Scans the instances directory and returns all available instance names
+    sorted alphabetically.
+    """
+
     return sorted([path.stem for path in Path("instances").glob("*.txt")])
 
 
 def run(arguments: dict[str, Any]) -> tuple[Instance, Statistics]:
+    """
+    Runs an algorithm, with the desired parameters on a problem instance
+    returning instance information and performance metrics.
+    """
+
     instance_name: str = arguments["instance"]
     algorithm_info: dict[str, Any] = arguments["algorithm"]
     algorithm: str = algorithm_info["name"]
@@ -72,6 +83,16 @@ def run(arguments: dict[str, Any]) -> tuple[Instance, Statistics]:
     statistics = Analyzer.analyze(instance, solver, parameters)
 
     return instance, statistics
+
+
+async def main():
+    """
+    Starts a local server to handle frontend requests.
+    """
+
+    async with serve(handler, "localhost", 8765) as server:
+        print("Server running on ws://localhost:8765.")
+        await server.serve_forever()
 
 
 if __name__ == "__main__":
