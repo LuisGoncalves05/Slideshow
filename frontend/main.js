@@ -10,6 +10,7 @@ const noComparisonSection = document.querySelector('#no-comparison');
 const loadingSection = document.querySelector('#loading');
 const slideshowVisualizationSection = document.querySelector('#slideshow-visualization');
 const slideshowVisualizationText = document.querySelector('h3:has(+ #slideshow-visualization)');
+const slideshowVisualizationLabel = document.querySelector('label[for="slideshow-visualization"]');
 const slideshowVisualizationGradientLabel = document.querySelector('#gradient-label');
 const runResultSection = document.querySelector('#results');
 const runScore = document.querySelector('#run-score');
@@ -284,9 +285,11 @@ function createSlideshowVisualization(container, slideshow) {
     container.replaceChildren();
     if (slideshow.length > 100) {
         slideshowVisualizationText.innerText = 'Slideshow Visualization is not available for slideshows with more than 100 slides.';
+        slideshowVisualizationLabel.classList.add('d-none');
         return;
     } else {
         slideshowVisualizationText.innerText = 'Slideshow Visualization of Final Solution:';
+        slideshowVisualizationLabel.classList.remove('d-none');
     }
 
     // Calculate the transition waste for each pair of slides.
