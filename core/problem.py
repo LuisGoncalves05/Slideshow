@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import random
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
@@ -422,19 +423,36 @@ class Solution:
 
     def crossover(self, other: Solution):
         """
-        # TODO comment me
+        Combines two offspring solutions by swapping a random segment of slides between them.
         """
-        slideshow = self.slideshow
-        length = len(slideshow)
+        length = len(self.slideshow)
 
+        # The range to swap
         a = random.randrange(length + 1)
         b = random.randrange(length + 1)
         if b < a:
             a, b = b, a
 
-        first = slideshow[0:a] + [None] * (b - a) + slideshow[b:]
-        second = [None] * a + slideshow[a:b] + [None] * (length - b)
+        # Populate the parts of the offspring that correspond to the first
+        # slideshow
+        first = self.slideshow[0:a] + [None] * (b - a) + self.slideshow[b:]
+        second = [None] * a + self.slideshow[a:b] + [None] * (length - b)
 
+        # We now have to fill the None values in the offspring with the values
+        # of the other slideshow. This is not easy, since a vertical slide may
+        # have one photo already in the generated offspring and another that is
+        # not in the offspring. If such a situation arises, we put the slide
+        # that is not on the offspring on queue, waiting for another slide in a
+        # similar situtation. Once there are two such slides, they may be put on
+        # the slideshow together.
+
+        # This scheme does not respect the pairings of vertical slides in the
+        # other slideshow. It may lead to some structure loss and therefore
+        # explain the bad performance that we observed when using genetic
+        # algorithms. However, to the best of our knowledge, there is no way of
+        # doing this crossover while respecting the pairings of vertical slides.
+
+        # Get all the photos in the first slideshow
         first_elements: set[int] = set()
         for slide in first:
             if isinstance(slide, HorizontalSlide):
@@ -443,6 +461,7 @@ class Solution:
                 first_elements.add(slide.left.id)
                 first_elements.add(slide.right.id)
 
+        # Get all the photos in the second slideshow
         second_elements: set[int] = set()
         for slide in second:
             if isinstance(slide, HorizontalSlide):
@@ -450,6 +469,9 @@ class Solution:
             elif isinstance(slide, VerticalSlide):
                 second_elements.add(slide.left.id)
                 second_elements.add(slide.right.id)
+
+        # While there are still None values, populate the first offpsring with
+        # the slides of the other slideshow
 
         i = a  # Pointer to position in first array.
         j = 0  # Pointer to position in the slideshow.
@@ -488,6 +510,9 @@ class Solution:
                         first[i] = VerticalSlide(waiting, considering)
                         i += 1
                         waiting = None
+
+        # While there are still None values, populate the first offpsring with
+        # the slides of the other slideshow
 
         i = 0 if a != 0 else b  # Pointer to position in second array.
         j = 0  # Pointer to position in the slideshow.
@@ -530,14 +555,19 @@ class Solution:
             if i == a:
                 i = b
 
+        # These asserts are used to check that the offspring are valid. They do
+        # not run in production.
         assert all(x is not None for x in first)
         assert all(x is not None for x in second)
         first = cast(list[Slide], first)
         second = cast(list[Slide], second)
 
+        # We derive the new score from the old score, to avoid full
+        # recomputation of the score per crossover.
+
         first_score = (
             self.score
-            - Solution._score_segment(slideshow, a, b - 1)
+            - Solution._score_segment(self.slideshow, a, b - 1)
             + Solution._score_segment(first, a, b - 1)
         )
 
@@ -546,13 +576,14 @@ class Solution:
             if a == b
             else (
                 self.score
-                - Solution._score_segment(slideshow, 0, a - 1)
-                - Solution._score_segment(slideshow, b, length - 1)
+                - Solution._score_segment(self.slideshow, 0, a - 1)
+                - Solution._score_segment(self.slideshow, b, length - 1)
                 + Solution._score_segment(second, 0, a - 1)
                 + Solution._score_segment(second, b, length - 1)
             )
         )
 
+        # Once again, these asserts do not run in production
         assert first_score == Solution(first).score
         assert second_score == Solution(second).score
 

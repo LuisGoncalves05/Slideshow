@@ -4,6 +4,7 @@ import re
 from abc import ABC, abstractmethod
 from itertools import permutations
 from typing import Any, Generator, Optional
+
 from core.problem import (
     HorizontalSlide,
     Instance,
@@ -370,7 +371,14 @@ class Genetic(Solver):
         return best, scores
 
     def _roulette_select(self, population: list[Solution]):
-        # TODO comment me
+        """
+        Selects elements form the population with probability proportional to
+        their score. Instead of using their absolute score, which varies very
+        little in later stages of the algorithm, we use only the difference to
+        the minimum score (+1 to ensure that even the minimum has a non-zero
+        probability of being chosen).
+        """
+
         minimum = min(solution.score for solution in population)
         scores = [solution.score - minimum + 1 for solution in population]
         total = sum(scores)
@@ -381,7 +389,10 @@ class Genetic(Solver):
         ]
 
     def _choose(self, population: list[Solution], scores: list[float]):
-        # TODO comment me
+        """
+        This helper function chooses a single element from the population,
+        given a list of their probabilities of being chosen.
+        """
         target = random.random()
         total = 0
 
@@ -395,7 +406,10 @@ class Genetic(Solver):
         raise ValueError("Sum of all scores is less than the target value.")
 
     def _tournament_select(self, population: list[Solution], k: int):
-        # TODO comment me
+        """
+        Selects the new population by running tournaments among k random-
+        -chosen solutions
+        """
         result: list[Solution] = []
 
         for _ in range(self.population_size):
@@ -408,6 +422,7 @@ class Genetic(Solver):
 # For testing purposes.
 if __name__ == "__main__":
     from pathlib import Path
+
     from core.problem import SlideshowProblem
     from core.statistics import Analyzer
 
